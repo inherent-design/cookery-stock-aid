@@ -1,0 +1,119 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+group = 'design.inherent'
+version = mod_version
+base.archivesName = 'cookery-stock-aid'
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    withSourcesJar()
+}
+
+repositories {
+    exclusiveContent {
+        forRepository {
+            ivy {
+                name = 'reformRelease'
+                url = 'https://github.com/mannie-exe/reform/releases/download'
+                patternLayout { artifact 'v[revision]/reform-[revision]-mc1.21.1-neoforge.[ext]' }
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeModule 'design.inherent', 'reform-neoforge-1.21.1' }
+    }
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter {
+            includeModule 'maven.modrinth', 'v17FatAc'
+            includeModule 'maven.modrinth', 'pyljrXOa'
+        }
+    }
+    mavenCentral()
+}
+
+neoForge {
+    version = neo_version
+    runs {
+        client { client(); gameDirectory = file('runs/client') }
+        server { server(); gameDirectory = file('runs/server'); programArgument '--nogui' }
+    }
+    mods { cookery_stock_aid { sourceSet(sourceSets.main) } }
+}
+
+dependencies {
+    implementation "maven.modrinth:v17FatAc:${cookery_version}"
+    implementation "maven.modrinth:pyljrXOa:${diegesis_version}"
+    implementation "design.inherent:reform-neoforge-1.21.1:${reform_version}"
+}
+
+// These probes compile against the real release APIs and never enter the product.
+sourceSets {
+    integrationContract {
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+
+tasks.register('verifyIntegrationArtifacts') {
+    group = 'verification'
+    inputs.file('gradle/integrations.json')
+    doLast {
+        def expected = new groovy.json.JsonSlurper().parse(file('gradle/integrations.json'))
+        def artifacts = configurations.compileClasspath.resolvedConfiguration.resolvedArtifacts
+        expected.values().each { pin ->
+            def artifact = artifacts.find { it.moduleVersion.id.group == pin.group &&
+                    it.name == pin.project && it.moduleVersion.id.version == pin.versionId }
+            if (artifact == null) throw new GradleException("Missing integration artifact: ${pin.project}")
+            def digest = java.security.MessageDigest.getInstance('SHA-256')
+                    .digest(artifact.file.bytes).encodeHex().toString()
+            if (digest != pin.sha256) throw new GradleException("Integration digest mismatch: ${pin.project}")
+        }
+    }
+}
+tasks.named('compileJava') { dependsOn tasks.named('verifyIntegrationArtifacts') }
+tasks.named('check') { dependsOn tasks.named('compileIntegrationContractJava') }
+tasks.register('verifyDependencyRanges', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('integrationContractClasses'), tasks.named('processResources')
+    classpath = sourceSets.integrationContract.runtimeClasspath
+    mainClass = 'design.inherent.cookery_stock_aid.DependencyAdmission'
+    args layout.buildDirectory.file('resources/main/META-INF/neoforge.mods.toml').get().asFile
+}
+tasks.named('check') { dependsOn tasks.named('verifyDependencyRanges') }
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+tasks.named('processResources', ProcessResources) {
+    def replacements = [version: project.version, neo_version: neo_version]
+    inputs.properties replacements
+    filesMatching('META-INF/neoforge.mods.toml') { expand replacements }
+}
+
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+tasks.withType(Jar).configureEach {
+    from('LICENSE')
+    from('NOTICE')
+}
+
+// Resolve complete runtime and API-contract inventories into standard Trivy inputs.
+dependencyLocking { lockFile = layout.buildDirectory.file('security/gradle.lockfile') }
+['runtimeClasspath', 'integrationContractCompileClasspath'].each { name ->
+    configurations.named(name) { resolutionStrategy.activateDependencyLocking() }
+}
+tasks.register('securityDependencies') {
+    group = 'verification'
+    doLast {
+        configurations.runtimeClasspath.resolve()
+        configurations.integrationContractCompileClasspath.resolve()
+    }
+}

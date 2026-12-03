@@ -1,0 +1,6 @@
+Cookery: Stock-Aid
+Copyright 2026 inherent.design contributors
+
+This project uses the Gradle Wrapper, distributed under Apache-2.0.
+Cookery and Diegesis are external dependencies and are not redistributed in this JAR.
+Their code and assets retain their respective upstream licenses.

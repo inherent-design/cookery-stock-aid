@@ -1,0 +1,9 @@
+scan:
+  skip-dirs:
+    - .git
+    - .gradle
+    - build
+    - runs
+    - .cache
+pkg:
+  include-dev-deps: true

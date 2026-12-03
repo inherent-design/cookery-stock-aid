@@ -1,0 +1,26 @@
+{
+  "kaleidoscope-cookery": {
+    "project": "v17FatAc",
+    "versionId": "COtTVhOl",
+    "releaseVersion": "1.7.0-neoforge+mc1.21.1",
+    "sha256": "49f61b54e38298d90bccd22d23af4ae2a43a5c260c97f2c90941845f11bd0aff",
+    "url": "https://cdn.modrinth.com/data/v17FatAc/versions/COtTVhOl/kaleidoscopecookery-1.7.0-neoforge%2Bmc1.21.1.jar",
+    "group": "maven.modrinth"
+  },
+  "diegesis-api": {
+    "project": "pyljrXOa",
+    "versionId": "BmVVo8me",
+    "releaseVersion": "1.0.0-beta.21+1.21.1-neoforge",
+    "sha256": "495a6a2b10e75dbd880d97997aa247e7914b7c41b3772e49899616cb8d088d22",
+    "url": "https://cdn.modrinth.com/data/pyljrXOa/versions/BmVVo8me/diegesis-neoforge-1.21.1-1.0.0-beta.21.jar",
+    "group": "maven.modrinth"
+  },
+  "reform": {
+    "group": "design.inherent",
+    "project": "reform-neoforge-1.21.1",
+    "versionId": "0.5.0",
+    "releaseVersion": "0.5.0",
+    "sha256": "156678e22ceaa525457a3e3881831d2396b2a09cd169e6ccc347914f7e864293",
+    "url": "https://github.com/mannie-exe/reform/releases/download/v0.5.0/reform-0.5.0-mc1.21.1-neoforge.jar"
+  }
+}

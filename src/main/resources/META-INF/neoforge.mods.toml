@@ -1,0 +1,45 @@
+modLoader="javafml"
+loaderVersion="[4,5)"
+license="Apache-2.0"
+issueTrackerURL="https://github.com/mannie-exe/cookery-stock-aid/issues"
+
+[[mods]]
+modId="cookery_stock_aid"
+version="${version}"
+displayName="Cookery: Stock-Aid"
+authors="inherent.design contributors"
+displayURL="https://github.com/mannie-exe/cookery-stock-aid"
+description='''A held recipe-book project for cooking from available stock. This development baseline does not yet register a book or change recipes.'''
+
+[[dependencies.cookery_stock_aid]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.21.2)"
+side="BOTH"
+
+[[dependencies.cookery_stock_aid]]
+modId="neoforge"
+type="required"
+versionRange="[${neo_version},21.2)"
+side="BOTH"
+
+[[dependencies.cookery_stock_aid]]
+modId="kaleidoscope_cookery"
+type="required"
+versionRange="[1.7.0,1.8)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.cookery_stock_aid]]
+modId="reform"
+type="required"
+versionRange="[0.5.0,0.6)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.cookery_stock_aid]]
+modId="diegesis"
+type="required"
+versionRange="[1.0.0-beta.21]"
+ordering="AFTER"
+side="BOTH"

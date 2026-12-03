@@ -1,0 +1,19 @@
+# Publishing
+
+There is no gameplay release yet. The development coordinate identifies a bootstrap, not a finished recipe book. Publication remains a deliberate maintainer action.
+
+## Checked-artifact promotion
+
+The `Check` workflow builds the one native target on three operating systems and runs documentation, tooling, and security gates. Each runner retains the product and source JARs. A release tag must match `mod_version` and an exact commit with a successful **main push** Check run.
+
+Before tagging, set a release version, update the current status and verification, push main, and wait for all required jobs. Inspect the compiled metadata and intended dependency ranges. Confirm relevant gameplay/native acceptance once gameplay exists.
+
+The tag workflow runs `tools/release.py`. It selects that successful main run, refuses missing or expired artifacts, downloads the three named bundles, and requires every runner's product/source bytes to match. It does not rebuild at release time. It generates notes with git-cliff, writes a SHA-256 manifest, and creates a **draft** GitHub release containing only those checked files.
+
+Only stable `vX.Y.Z` tags can be promoted by this procedure. Existing releases are refused, including drafts, so an uncertain upload must be inspected rather than retried automatically. Never overwrite a public version with different bytes. Prerelease publication needs a separately reviewed procedure.
+
+## Final inspection
+
+Inspect the draft's source commit, game/loader, required dependencies, contents, hashes, notes, and status. Publish manually only when the intended release is ready. Verify anonymous downloads against the checked files afterward. A successful upload is not proof that a release is public or downloadable.
+
+Permissions are read-only for checks and artifact selection; only the release job receives contents-write. Pull-request builds cannot publish. Renovate updates are reviewed rather than merged automatically. Security scans produce retained reports and must not silently suppress inherited findings.

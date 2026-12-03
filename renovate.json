@@ -1,0 +1,56 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "configMigration": true,
+  "schedule": [
+    "before 9am on monday"
+  ],
+  "timezone": "America/Los_Angeles",
+  "automerge": false,
+  "prConcurrentLimit": 3,
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^gradle.properties$/"
+      ],
+      "matchStrings": [
+        "neo_version=(?<currentValue>[^\\s]+)"
+      ],
+      "datasourceTemplate": "maven",
+      "depNameTemplate": "net.neoforged:neoforge",
+      "registryUrlTemplate": "https://maven.neoforged.net/releases"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/.github/workflows/.*\\.yml$/"
+      ],
+      "matchStrings": [
+        "version: (?<currentValue>v[0-9.]+) # renovate: depName=(?<depName>[^\\s]+)"
+      ],
+      "datasourceTemplate": "github-releases"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Keep loader suggestions within the selected game family",
+      "matchPackageNames": [
+        "net.neoforged:neoforge"
+      ],
+      "allowedVersions": "/^21\\.1\\./"
+    },
+    {
+      "description": "Review integration IDs and binary digests together using the integration guide",
+      "matchPackageNames": [
+        "maven.modrinth:v17FatAc",
+        "maven.modrinth:pyljrXOa",
+        "design.inherent:reform-neoforge-1.21.1"
+      ],
+      "enabled": false
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+.gradle/
+build/
+runs/
+.cache/
+.idea/
+.vscode/
+*.iml
+.DS_Store
+__pycache__/
+*.pyc

@@ -1,0 +1,19 @@
+[tools]
+dprint = "0.51.1"
+actionlint = "1.7.12"
+"aqua:aquasecurity/trivy" = "0.76.2"
+"aqua:orhun/git-cliff" = "2.14.2"
+
+[tasks."check:docs"]
+run = ["dprint check", "python3 tools/check_project.py"]
+
+[tasks."check:ci"]
+run = "actionlint"
+
+[tasks."check:security"]
+run = [
+  "./gradlew --no-daemon securityDependencies --write-locks",
+  "trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 0 --format json --output build/security-dependencies.json build/security",
+  "python3 tools/review_security.py build/security-dependencies.json",
+  "trivy fs --config trivy.yaml --scanners secret --severity HIGH,CRITICAL --exit-code 1 .",
+]
