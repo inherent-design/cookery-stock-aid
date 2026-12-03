@@ -35,10 +35,10 @@ if __name__ == '__main__':
     parser.add_argument('report', type=Path)
     args = parser.parse_args()
     try:
-        result = review(json.loads(args.report.read_text()), json.loads((ROOT / 'security-policy.json').read_text()),
-                        json.loads((ROOT / 'gradle/integrations.json').read_text()))
+        result = review(json.loads(args.report.read_text(encoding="utf-8")), json.loads((ROOT / 'security-policy.json').read_text(encoding="utf-8")),
+                        json.loads((ROOT / 'gradle/integrations.json').read_text(encoding="utf-8")))
         output = args.report.with_name('security-review.json')
-        output.write_text(json.dumps(result, indent=2) + '\n')
+        output.write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8', newline='\n')
         print(f"Reviewed {result['packages']} packages: {len(result['providedRuntime'])} unresolved provided-runtime "
               f"findings, {len(result['blocking'])} blocking findings. Details: {output}")
         raise SystemExit(1 if result['blocking'] else 0)

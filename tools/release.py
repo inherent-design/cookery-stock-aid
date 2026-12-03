@@ -12,7 +12,7 @@ RUNNERS = ('ubuntu-24.04', 'windows-2025', 'macos-15-intel')
 
 
 def command(*args):
-    return subprocess.check_output(args, cwd=ROOT, text=True).strip()
+    return subprocess.check_output(args, cwd=ROOT, text=True, encoding="utf-8").strip()
 
 
 def gh_json(path):
@@ -56,7 +56,7 @@ def compare_bundles(base, names):
 def main(tag, repository):
     if not re.fullmatch(r'v\d+\.\d+\.\d+', tag):
         raise ValueError('Use a release tag vX.Y.Z; development versions cannot be promoted')
-    props = dict(line.split('=', 1) for line in (ROOT / 'gradle.properties').read_text().splitlines()
+    props = dict(line.split('=', 1) for line in (ROOT / 'gradle.properties').read_text(encoding="utf-8").splitlines()
                  if line and not line.startswith('#'))
     if tag != 'v' + props['mod_version']:
         raise ValueError('Tag and mod_version differ')
@@ -81,10 +81,10 @@ def main(tag, repository):
     stem = f"cookery-stock-aid-{props['mod_version']}"
     files = compare_bundles(base, [stem + '.jar', stem + '-sources.jar'])
     manifest = base / 'SHA256SUMS'
-    manifest.write_text(''.join(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n' for p in files))
+    manifest.write_text(''.join(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n' for p in files), encoding='utf-8', newline='\n')
     notes = base / 'release-notes.md'
     notes.write_text(command('git-cliff', '--config', 'cliff.toml', '--offline', '--no-exec', '--latest')
-                     + f"\nChecked source: {sha}\nCheck run: https://github.com/{repository}/actions/runs/{run['id']}\n")
+                     + f"\nChecked source: {sha}\nCheck run: https://github.com/{repository}/actions/runs/{run['id']}\n", encoding="utf-8", newline="\n")
     subprocess.run(['gh', 'release', 'create', tag, '--repo', repository, '--verify-tag', '--draft',
                     '--title', f'Cookery: Stock-Aid {props["mod_version"]}', '--notes-file', str(notes),
                     *map(str, files), str(manifest)], cwd=ROOT, check=True)

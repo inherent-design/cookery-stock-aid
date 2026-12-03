@@ -19,10 +19,10 @@ def require(condition, message):
 
 def check(root, artifacts=False):
     properties = dict(
-        line.split('=', 1) for line in (root / 'gradle.properties').read_text().splitlines()
+        line.split('=', 1) for line in (root / 'gradle.properties').read_text(encoding="utf-8").splitlines()
         if line and not line.startswith('#')
     )
-    raw = (root / 'src/main/resources/META-INF/neoforge.mods.toml').read_text()
+    raw = (root / 'src/main/resources/META-INF/neoforge.mods.toml').read_text(encoding="utf-8")
     for key in ('mod_version', 'neo_version'):
         raw = raw.replace('${' + ('version' if key == 'mod_version' else key) + '}', properties[key])
     metadata = tomllib.loads(raw)
@@ -37,7 +37,7 @@ def check(root, artifacts=False):
             'NeoForge range must remain in the selected game family')
     require(dependencies['diegesis']['versionRange'] == '[1.0.0-beta.21]',
             'Review a beta API change before changing admission')
-    pins = json.loads((root / 'gradle/integrations.json').read_text())
+    pins = json.loads((root / 'gradle/integrations.json').read_text(encoding="utf-8"))
     require(pins['kaleidoscope-cookery']['versionId'] == properties['cookery_version'], 'Cookery pin mismatch')
     require(pins['diegesis-api']['versionId'] == properties['diegesis_version'], 'Diegesis pin mismatch')
     require(pins['reform']['versionId'] == properties['reform_version'], 're:form pin mismatch')
@@ -47,7 +47,7 @@ def check(root, artifacts=False):
                                       'https://github.com/mannie-exe/reform/releases/download/')),
                 'Unexpected binary provenance')
     for doc in [*root.glob('*.md'), *root.glob('docs/**/*.md')]:
-        text = doc.read_text()
+        text = doc.read_text(encoding="utf-8")
         for link in re.findall(r'\]\(([^)]+)\)', text):
             target = link.split('#')[0]
             if not target or '://' in target or target.startswith('mailto:'):
