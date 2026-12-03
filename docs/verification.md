@@ -12,7 +12,11 @@ The development baseline was checked on macOS with JDK 21, Gradle 9.2.1, and the
 - dprint and actionlint checks pass; Renovate configuration validates against its published JSON schema.
 - Trivy 0.76.2 scans the 90-package resolved runtime/API inventory and source secrets. No source secrets or new blocking findings were reported. Twelve inherited HIGH/CRITICAL findings remain unresolved and visible under the exact, expiring [security policy](../security-policy.json); this is not a zero-vulnerability claim.
 
-The [first hosted run](https://github.com/mannie-exe/cookery-stock-aid/actions/runs/47226359341) passed docs; Linux hit Maven Central HTTP 429 while resolving a build-plugin dependency, before compilation. Windows completed the Gradle build but exposed a checker decoding failure from its default code page. That failure was reproduced locally, and the tools now use explicit UTF-8 with a regression check. Hosted qualification of the corrected source remains pending. Release promotion has refusal/selection tests; no tag, draft, public release, or anonymous release-download qualification has been performed.
+The [first hosted run](https://github.com/mannie-exe/cookery-stock-aid/actions/runs/47226359341) passed docs; Linux hit Maven Central HTTP 429 while resolving a build-plugin dependency, before compilation. Windows completed the Gradle build but exposed a checker decoding failure from its default code page. That failure was reproduced locally, and the tools now use explicit UTF-8 with a regression check.
+
+The [corrected-source run](https://github.com/mannie-exe/cookery-stock-aid/actions/runs/47227011126) at `4bfe92b` passed all three OS builds, docs, and security. The downloaded product and source JARs from all three runners match each other and the local artifacts byte for byte. The retained hosted dependency report was independently reviewed with the same policy. These are bootstrap compilation, admission, packaging, and tooling checks, not gameplay acceptance.
+
+Release promotion has refusal/selection tests; no tag, draft, public release, or anonymous release-download qualification has been performed.
 
 No native book, recipe suggestion, item transfer, persistence, rendering, accessibility, performance, or gameplay behavior has been qualified. Those features are not implemented in this baseline. Compile probes establish API shape only, not safe runtime use.
 
