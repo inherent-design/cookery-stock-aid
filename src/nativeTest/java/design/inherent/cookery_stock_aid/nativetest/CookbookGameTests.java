@@ -40,6 +40,10 @@ public final class CookbookGameTests {
 
     private static Open open(GameTestHelper h) {
         var player = FakePlayerFactory.get(h.getLevel(), new GameProfile(UUID.randomUUID(), "StockAidTest"));
+        return open(h, player);
+    }
+
+    private static Open open(GameTestHelper h, ServerPlayer player) {
         player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         BlockPos position = h.absolutePos(new BlockPos(2, 1, 2)); player.setPos(position.getX() + .5, position.getY(), position.getZ() + .5); player.setYRot(0);
         player.getInventory().clearContent(); player.getInventory().selected = 0; ItemStack book = new ItemStack(Cookbook.ITEM.get()); player.setItemInHand(InteractionHand.MAIN_HAND, book);
@@ -48,6 +52,88 @@ public final class CookbookGameTests {
         var manager = StationManager.get(h.getLevel().getServer());
         h.assertTrue(manager.openHeldWithoutChannelCheck(player, InteractionHand.MAIN_HAND, key, frame), "Native held station opens");
         return new Open(player, book, manager, key, Diegesis.activeStation(h.getLevel(), key).orElseThrow());
+    }
+
+    /** Real ServerPlayer behavior with an embedded test transport; FakePlayer deliberately overrides die(). */
+    private static Open openLifecyclePlayer(GameTestHelper h) {
+        var profile = new GameProfile(UUID.randomUUID(), "StockAidLife");
+        var player = new ServerPlayer(h.getLevel().getServer(), h.getLevel(), profile, net.minecraft.server.level.ClientInformation.createDefault());
+        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        // Dimension hooks inspect channel attributes; a bare Connection has no channel at all.
+        new io.netty.channel.embedded.EmbeddedChannel(connection);
+        new net.minecraft.server.network.ServerGamePacketListenerImpl(h.getLevel().getServer(), connection, player,
+                net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false));
+        h.getLevel().addNewPlayer(player);
+        return open(h, player);
+    }
+
+    private static void closeLifecyclePlayer(ServerPlayer player) {
+        player.discard();
+        ((io.netty.channel.embedded.EmbeddedChannel) player.connection.getConnection().channel()).finishAndReleaseAll();
+    }
+
+    private static CompoundTag fillLifecycleBook(GameTestHelper h, Open o) {
+        ItemStack eggs = new ItemStack(Items.EGG, 5);
+        eggs.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Lifecycle eggs"));
+        o.player.getInventory().setItem(1, eggs); o.click(new Target.Inventory(1)); o.click(new Target.Station(Cookbook.slot(0)));
+        o.action("favorite", "kaleidoscope_cookery:pot/egg_fried_rice", o.revision()); o.action("source_all", null, o.revision());
+        o.manager.tick();
+        h.assertTrue(Diegesis.activeStation(h.getLevel(), o.key).isPresent(), "Live original player retains the open session before lifecycle entry");
+        h.assertTrue(o.station.state().getItem(Cookbook.slot(0)).getCount() == 5, "Five actual transferred tray eggs before lifecycle entry");
+        return o.station.state().data();
+    }
+
+    private static void checkLifecycleContents(GameTestHelper h, ItemStack book, CompoundTag before) {
+        var state = HeldStations.state(book, Cookbook.station(), h.getLevel().registryAccess());
+        h.assertTrue(state.data().equals(before), "Lifecycle preserves exact book UUID, favorite, explicit source, and revision");
+        var eggs = state.getItem(Cookbook.slot(0));
+        h.assertTrue(eggs.is(Items.EGG) && eggs.getCount() == 5 && eggs.getHoverName().getString().equals("Lifecycle eggs"), "Lifecycle preserves all five tray eggs and their components");
+    }
+
+    @GameTest(template = "empty") public static void deathDropsOneBookWithContents(GameTestHelper h) {
+        Open o = openLifecyclePlayer(h);
+        var keepInventory = h.getLevel().getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_KEEPINVENTORY);
+        boolean previous = keepInventory.get();
+        List<net.minecraft.world.entity.item.ItemEntity> drops = List.of();
+        try (o) {
+            keepInventory.set(false, h.getLevel().getServer());
+            CompoundTag before = fillLifecycleBook(h, o);
+            o.player.hurt(o.player.damageSources().genericKill(), Float.MAX_VALUE);
+            h.assertTrue(!o.player.isAlive(), "Original ServerPlayer hurt/death path ran; not FakePlayer.die no-op");
+            o.manager.tick();
+            h.assertTrue(Diegesis.activeStation(h.getLevel(), o.key).isEmpty() && o.manager.lockedSlot(o.player) == -1, "Death retires original held session and slot lock");
+            UUID id = before.getUUID("book_id");
+            drops = h.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, o.player.getBoundingBox().inflate(8), item -> {
+                if (!item.getItem().is(Cookbook.ITEM)) return false;
+                var data = HeldStations.state(item.getItem(), Cookbook.station(), h.getLevel().registryAccess()).data();
+                return data.hasUUID("book_id") && data.getUUID("book_id").equals(id);
+            });
+            h.assertTrue(drops.size() == 1 && drops.getFirst().getItem().getCount() == 1, "Exactly one original cookbook drops");
+            checkLifecycleContents(h, drops.getFirst().getItem(), before);
+            h.assertTrue(o.player.getInventory().isEmpty() && o.player.inventoryMenu.getCarried().isEmpty(), "Death leaves no second inventory/cursor copy");
+        } finally {
+            drops.forEach(net.minecraft.world.entity.Entity::discard); closeLifecyclePlayer(o.player);
+            keepInventory.set(previous, h.getLevel().getServer());
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty") public static void dimensionTravelRetiresAndKeepsContents(GameTestHelper h) {
+        Open o = openLifecyclePlayer(h);
+        try (o) {
+            CompoundTag before = fillLifecycleBook(h, o);
+            var destination = h.getLevel().getServer().getLevel(net.minecraft.world.level.Level.NETHER);
+            h.assertTrue(destination != null && destination != h.getLevel(), "Owned test server supplies a distinct dimension");
+            var moved = o.player.changeDimension(new net.minecraft.world.level.portal.DimensionTransition(destination,
+                    new net.minecraft.world.phys.Vec3(0.5, 100, 0.5), net.minecraft.world.phys.Vec3.ZERO, 0, 0,
+                    net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING));
+            h.assertTrue(moved == o.player && o.player.serverLevel() == destination, "Original dimension transition moves the same server player");
+            o.manager.tick();
+            h.assertTrue(Diegesis.activeStation(h.getLevel(), o.key).isEmpty() && o.manager.lockedSlot(o.player) == -1, "Dimension travel retires old session and slot lock");
+            h.assertTrue(o.player.getItemInHand(InteractionHand.MAIN_HAND) == o.book && o.player.inventoryMenu.getCarried().isEmpty(), "Travel retains original held stack without a cursor copy");
+            checkLifecycleContents(h, o.book, before);
+        } finally { closeLifecyclePlayer(o.player); }
+        h.succeed();
     }
 
     @GameTest(template = "empty") public static void transferCloseReopen(GameTestHelper h) {

@@ -34,6 +34,16 @@ The unchanged full native writer/fresh-reader journey also passes on the correct
 
 A separate unchanged-product control compares every native row with Stock-Aid's published ranking. The initial 28 rows match exactly. An actual inventory pickup and tray drop conserves five eggs and switches to tray-only; the resulting 19 rows also match exactly, with the ready fried-egg recipes ahead of near matches. The original native process exits normally, and its screenshot was inspected. This resolves the source-only concern for that stock/source transition without a product change. It does not establish all pointer-held, search, favorites, reload, or pagination combinations.
 
+## Server lifecycle follow-up
+
+The unchanged product passes two additional GameTests using a real `ServerPlayer` and an embedded test transport. `FakePlayer` overrides death with a no-op, so these controls deliberately use the original player implementation. Both first establish an active held session with five named eggs transferred through native dispatch, a favorite, and an explicit source.
+
+With keep-inventory temporarily disabled, the original hurt/death path drops exactly one cookbook. Its book UUID, favorite, source, revision, five eggs, and item components remain intact; no second copy stays in inventory or on the cursor. The original session retires and releases its held-slot lock. The test restores the prior game rule and removes only its own player and matching dropped book.
+
+The dimension control invokes the original transition into the owned server's Nether. The same server player and held stack arrive there, the old session retires, and the exact book data and named tray contents remain intact. Its first attempt exposed a fixture error: a bare test connection had no channel for the platform's dimension hooks. Adding an embedded Netty transport fixes that fixture requirement without changing product code or relaxing the assertions. The initial failure and source snapshot remain retained.
+
+The offline `runGameTestServer` command then completes all nine required tests and shuts down normally. These checks exercise actual server lifecycle paths with a test transport. They do not establish client death/respawn presentation, portal UX, real remote networking, every keep-inventory rule combination, or every disconnect/reload case. Frozen candidate bytes and the staged pack update are unchanged.
+
 ## Local bootstrap checks
 
 The development baseline was checked on macOS with JDK 21, Gradle 9.2.1, and the exact dependency pins in [integration](integration.md). The following completed successfully:

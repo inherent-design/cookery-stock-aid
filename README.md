@@ -2,7 +2,7 @@
 
 A held recipe book for discovering what you can cook from the ingredients you have.
 
-**Unreleased development:** the held cookbook, real persistent tray, Cookery suggestions, favorites, and shared configuration are implemented. Native server, client save/reopen, and representative settings checks pass. An isolated pack candidate is available for review; remote playtest, full lifecycle, accessibility, and delivery qualification remain open. There is no public gameplay release.
+**Unreleased development:** the held cookbook, real persistent tray, Cookery suggestions, favorites, and shared configuration are implemented. Native server, client save/reopen, and representative settings checks pass. Server-side death/drop and dimension-travel controls also pass. An isolated pack candidate is available for review; connected-client lifecycle, remote playtest, accessibility, and delivery qualification remain open. There is no public gameplay release.
 
 ## Cookbook workflow
 
