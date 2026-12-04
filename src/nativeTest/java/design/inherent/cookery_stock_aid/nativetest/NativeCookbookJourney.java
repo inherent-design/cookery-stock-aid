@@ -49,6 +49,7 @@ final class NativeCookbookJourney {
                 }
                 points.add(List.of(point.x, point.y));
             }
+            for (int i = 1; i < points.size(); i++) require(points.get(i - 1).getFirst() < points.get(i).getFirst(), "Persistent tray indices project left to right: " + i + " before " + (i + 1));
             report.put("trayProjection", points);
             net.minecraft.client.Screenshot.grab(java.nio.file.Path.of(System.getProperty("stockaid.reportRoot")).toFile(), "scene-before-transfer.png", mc.getMainRenderTarget(), ignored -> {});
             var p = FocusScreen.slotCenter(1); require(p != null, "Native inventory slot visible");
