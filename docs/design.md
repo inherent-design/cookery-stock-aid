@@ -8,6 +8,8 @@ The held book has a persistent ingredient tray and recipe favorites. Opening it 
 
 Suggestions must identify the actual loaded recipe and cooking station. Explain missing ingredients, quantities, required soup base, and serving vessel separately. A selected suggestion shows instructions; cooking and item transfer require separate, explicitly named actions if added later. Never consume ingredients merely to inspect a recipe.
 
+Browse ready recipes and bounded near matches rather than all recipes. Use a configurable missing-ingredient-type limit, with **Ready now** (zero), one, or two as the primary choices; one is the proposed initial default. Count each short ingredient requirement once even when several units are missing, and show its exact quantity deficit. Near matches must use at least some ingredient stock from the selected source, so an empty tray or a vessel alone does not surface unrelated recipes. Keep vessel, soup-base, and station requirements separate from the ingredient quota; available ingredients alone do not establish cooking readiness. Show ready recipes first, then fewer missing types. Respect normal/flex semantics and actual ingredient predicates without reusing the same units across overlapping requirements. Display and open the closest eligible variant explicitly. Favorites remain inspectable regardless of stock. The book has a current browsing filter; Recipe browsing settings owns its saved default through the existing draft/save flow. There is no unrestricted “show all” setting. The prototype's zero-to-three choices are presentation scope, not a decided native maximum.
+
 Normal and flex recipes have different matching semantics. Cookery's nine-input capacity is not a requirement for nine different ingredients. Repeated units and ingredient tags must remain meaningful. The tray's size and matching behavior must be justified against the loaded recipe set rather than assuming nine unique ingredients.
 
 ## Held interaction and persistence
@@ -22,7 +24,7 @@ Favorites reference recipe IDs, not copied output stacks or executable recipe da
 - Whether tray-only suggestions must use every selected ingredient or merely draw from them.
 - Reopening behavior for a populated tray, explicit source choices, removing the last item, and clearing the tray.
 - Where recipe favorites live and whether they follow an individual book or the player.
-- Sorting and missing-ingredient presentation, including multiple matching normal/flex recipes.
+- Final near-match defaults/maximum, allocation of overlapping ingredient predicates, and presentation of multiple matching normal/flex recipes.
 - Final item name, acquisition, item appearance, access routes, accessibility, and keyboard alternatives to dragging. A single-color generated PNG is only a temporary item placeholder.
 
 Cookery behavior changes or a replacement recipe system are allowed directions for discussion, not selected implementation in this baseline. Fabric, Hands-On Vanilla/Delight, and Farmer's Delight are not initial dependencies.
