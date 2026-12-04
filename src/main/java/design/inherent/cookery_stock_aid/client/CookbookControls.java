@@ -37,9 +37,7 @@ final class CookbookControls implements ScreenOverlay {
         update(); var mc = Minecraft.getInstance();
         graphics.fill(4, 4, width - 4, bottom, 0xEE202020);
         for (Button button : buttons) button.render(graphics, mouseX, mouseY, tick);
-        String message = source.view.state().data().getString("message");
-        if (!source.settingsReady()) message = "Settings unavailable or loading. Open Settings to inspect the saved preferences.";
-        if (message.isEmpty()) message = "Tab: book controls. Search, page turns, inventory dragging, and Escape use the native book.";
+        String message = feedback();
         graphics.drawWordWrap(mc.font, Component.literal(message), 9, bottom - messageHeight(message) - 4, width - 18, 0xFFE8E8E8);
     }
     @Override public boolean mouseClicked(double x, double y, int button) {
@@ -90,10 +88,14 @@ final class CookbookControls implements ScreenOverlay {
             if ((i == 3 || i == 6) && source.displayed.isEmpty()) button.active = false;
             if (i == 5 && source.detailPages <= 1) button.active = false;
         }
-        String message = source.view.state().data().getString("message");
-        if (!source.settingsReady()) message = "Settings unavailable or loading. Open Settings to inspect the saved preferences.";
-        if (message.isEmpty()) message = "Tab: book controls. Search, page turns, inventory dragging, and Escape use the native book.";
+        String message = feedback();
         bottom = buttons.getLast().getY() + 20 + messageHeight(message) + 9;
+    }
+    private String feedback() {
+        String outcome = source.view.state().data().getString("message");
+        if (!source.settingsReady()) return (outcome.isEmpty() ? "" : outcome + " ")
+                + "Recipe preferences are unavailable. Open Settings for details. You can still return tray items.";
+        return outcome.isEmpty() ? "Tab: book controls. Search, page turns, inventory dragging, and Escape use the native book." : outcome;
     }
     private int messageHeight(String message) { return Minecraft.getInstance().font.split(Component.literal(message), Math.max(1, width - 18)).size() * Minecraft.getInstance().font.lineHeight; }
 }
