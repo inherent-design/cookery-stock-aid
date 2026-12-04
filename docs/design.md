@@ -42,6 +42,8 @@ The cookbook proposal, bounded near matches, reading layout, Auto behavior, and 
 
 The held book pitches toward the camera, with tray pads placed below it inside the viewport. Recipe-list text is smaller, and ingredient details wrap across measured-height pages. The user accepted the current font size and adjusted tray position. Persistent tray indices read 1–9 left to right in the default held view; this is a visual assignment of the same slots, not a rewrite of saved items. An arbitrary user-rotated camera is not a reading-order guarantee.
 
+The user subsequently requested a 10% book-only size increase. The book node now scales uniformly to 110%, including its pages, text, and hit space. Tray nodes, positions, scale, and item bindings remain independent and unchanged. This is the initial size adjustment for review, not an additional configuration field or a tray resize.
+
 ## Compact cookbook controls
 
 The current selected toolbar keeps Filters, Show favorites or Show suggestions, Favorite recipe, and Actions visible. Filters offers explicit Auto, Tray only, and Tray + inventory choices and the bounded missing-type limit. The source and limit summary stays visible after dismissal. New books default to Auto and new preferences to up to one missing type; saved manual choices and preferences are retained. Actions contains recipe details, narration, Return all to inventory, and Settings. Escape dismisses an open menu before reaching the native book; an outside click dismisses it without activating the book beneath. Keyboard focus returns to the menu trigger after dismissal or the Settings child. Reflow retains action identity rather than a button's changing caption.

@@ -1,5 +1,11 @@
 # Verification
 
+## Book-only size adjustment
+
+The dev.10 client scales only the original book node uniformly to 110%. Its native writer observes the actual `(1.1, 1.1, 1.1)` transform, and all nine tray screen coordinates match dev.9 exactly. The same native root input journey passes tray pickup/drop, source choices, favorite, Settings return, close/reopen, Return all, and normal save without item loss. A separate native recipe-pointer check selects an actual row on the enlarged book and restores that exact selection after close/reopen while preserving book data and fixture items. The larger book and original tray screenshots were inspected. Both wrappers exit zero, exact native PIDs are absent, and matching desktop access is released before readback; separate child exit codes are unexported.
+
+The 385 headless checks, build, excluded observer compilation, artifact checks, formatting/links, and source-secret scan pass. Only `CookbookClient.class` differs from dev.9; the other nineteen runtime classes, fonts, controls, provider contracts, and persistent state code are byte-exact. Prior server, settings, fresh-JVM persistence, and menu evidence is scoped carry. This does not add a new full-pack, connected-client, every-camera-pose, or broad accessibility qualification.
+
 ## Compact controls and requirement icons
 
 The subsequent dev.9 correction addresses the USER's tray-order report. Retained dev.7 and dev.8 projections show persistent indices 9→1 from left to right in the default held view. Reversing only the assignment of those same nine scene positions makes indices 1→9; slot bindings, saved contents, pitch, height, spacing, and hit bounds stay intact. The actual dev.9 writer verifies increasing screen X for all nine indices, all viewport margins, a native first-slot hit and transfer, and the original manual/Auto/favorite/Settings/return/save journey. Its fresh JVM reader restores the same book UUID and five eggs and returns them once. Both wrappers exit zero and exact PIDs are absent before desktop release and readback. Only `CookbookClient.class` differs from dev.8; the other nineteen classes and provider contracts are byte-exact. Its 385 headless checks and build pass; the unchanged server/menu/icon behavior carries the dev.8 evidence below. Arbitrary user-rotated camera poses are not a left-to-right ordering promise.
