@@ -10,6 +10,8 @@ Give each fact one owner. README is the player entry point; design records selec
 
 Name actions for their effects and keep feedback near the affected control. Preserve drafts and partial results on failure. See [interface](docs/interface.md).
 
+Shared icon work is not a reason to freeze unrelated fixes or qualification. Follow the interface guide's existing-icon/text fallback, and change a provider pin only for an actual reviewed need. Documentation-only reconciliation does not require rebuilding or replacing a frozen gameplay candidate.
+
 Contributions are submitted under Apache-2.0. Keep provenance and notices for permitted third-party material; this license does not grant rights to upstream artwork. Report vulnerabilities through [security](SECURITY.md), not a public issue containing an exploit or secret.
 
 For dependency maintenance, follow [integration](docs/integration.md): preserve exact build/test inputs while reviewing bounded compatible runtime attempts separately. Update metadata, generated contracts, qualifier/failure checks, and guidance together. Keep required providers mandatory, explicit opt-outs authoritative where they actually exist, and version matches distinct from verified artifacts. Include the relevant refusal/unknown/suffix cases and real changed-consumer evidence; do not repeat unrelated matrices or force an unpublished API. Never hide a persistence/authority break under a patch label.

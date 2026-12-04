@@ -54,6 +54,10 @@ The existing GameTest suite includes an observational catalog-cost diagnostic. I
 
 Follow [Contributing](../CONTRIBUTING.md). Keep current guides independent of personal task stores. Record actual commands and tested revisions in verification, with source/build/native/visual limits. Generate release notes with git-cliff from Conventional Commits rather than maintaining a second hand-written history.
 
+## Pending provider work
+
+Keep the current qualified provider tuple while shared icons or another enhancement is in development. Use [interface fallback](interface.md#icons-and-fallback) and continue the independent work selected in [design](design.md#work-independent-of-shared-icons). A preview symbol does not establish an available runtime API. Once a useful immutable provider handoff exists, inspect its exact API/artifact/metadata contract, select a new Stock-Aid coordinate before changing product bytes, and check the affected consumer behavior. Reuse unchanged evidence honestly rather than rerunning every fixture. Never overwrite the preceding candidate or update a running instance merely because a new provider exists.
+
 ## Admission maintenance
 
 Use `./gradlew verifyDependencyRanges verifyRuntimeAdmission` for coarse ranges and provider-aware decisions. Generated runtime contracts and loader metadata share the manifest in [integration](integration.md). Keep compile baselines and runtime minima separate, preserve every provider's raw version/scheme, and retain prior artifact coordinates. Stable matching versions are attempts until the affected real consumer is exercised; synthetic metadata tests establish admission only.
