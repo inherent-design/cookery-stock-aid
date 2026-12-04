@@ -36,21 +36,22 @@
   "reform": {
     "group": "design.inherent",
     "project": "reform-neoforge-1.21.1",
-    "versionId": "0.6.0-dev.4",
-    "releaseVersion": "0.6.0-dev.4",
-    "sha256": "141724711b461969006e7aa6b111fcfd2551fae27568d335d1e9629ddc3d073b",
-    "url": "staged-maven:design.inherent/reform-neoforge-1.21.1/0.6.0-dev.4",
+    "versionId": "0.6.0-dev.5",
+    "releaseVersion": "0.6.0-dev.5",
+    "sha256": "e79aca069b5a01f77acf478860f60e936d96eedf6f7032057a600974cf78da9f",
+    "url": "staged-maven:design.inherent/reform-neoforge-1.21.1/0.6.0-dev.5",
     "runtime": {
       "modId": "reform",
       "kind": "stable",
       "minimum": "0.6.0",
       "ceiling": "0.7.0",
       "range": "[0.6.0-dev.3,0.7)",
-      "rawBaseline": "0.6.0-dev.4",
-      "reason": "Uses ClientEntryFacts/withEntryFacts (stable API minimum 0.6.0) and complete unavailable-workflow recovery. Exact reviewed dev.3 fallback and dev.4 artwork successor admitted; dev.1/dev.2 retain known recovery defects, and other prereleases refuse.",
+      "rawBaseline": "0.6.0-dev.5",
+      "reason": "Uses ClientEntryFacts/withEntryFacts (stable API minimum 0.6.0) and complete unavailable-workflow recovery. Reviewed dev.5 supplies the grouped-footer alignment repair. Dev.3/dev.4 remain reviewed fallback attempts without that repair; known-bad dev.1/dev.2 and unreviewed qualifiers refuse.",
       "reviewedDevelopment": [
         "0.6.0-dev.3",
-        "0.6.0-dev.4"
+        "0.6.0-dev.4",
+        "0.6.0-dev.5"
       ]
     },
     "previousPublic": {
@@ -59,17 +60,17 @@
       "url": "https://github.com/mannie-exe/reform/releases/download/v0.5.0/reform-0.5.0-mc1.21.1-neoforge.jar"
     },
     "candidateProvenance": {
-      "source": "e19658da0cb7683afcd36d6a2d298effac57c68f",
-      "handoffSha256": "514cf4821ee8ebf2cafb0cf37612f61eb8a3a6ecd7a7930707580aab2add2932",
+      "source": "2ebef61a50ac077a2f71146868ce01de0fba4157",
+      "handoffSha256": "40b4fd5a844c8b13ee7ba3aaeb5a0be388cc532a73154ae52dc5a6db6520c5d9",
       "repositoryProperty": "stockAidReformRepository",
-      "status": "Frozen reviewed icon successor; provider required/headless tests pass, no new provider native/clean/security claim. API unchanged from dev.3; Stock-Aid owns affected native facts/save/reopen qualification.",
+      "status": "Frozen grouped-footer successor; provider four-target regressions and NF121 two-boot example qualified. Stock-Aid owns affected settings/footer/save/reopen checks. Generic unchanged-caption Retry invalidation remains open.",
       "files": {
-        "reform-neoforge-1.21.1-0.6.0-dev.4-sources.jar": "954b049cf83fd98488a7af71db68cd28345d67eb0cdcc5b509c29707733cd846",
-        "reform-neoforge-1.21.1-0.6.0-dev.4.jar": "141724711b461969006e7aa6b111fcfd2551fae27568d335d1e9629ddc3d073b",
-        "reform-neoforge-1.21.1-0.6.0-dev.4.module": "45bd16c111de61a0a09849963753a8c0b4ac879ab7c0f83fe728bcb81f9a4cbe",
-        "reform-neoforge-1.21.1-0.6.0-dev.4.pom": "d726a03959ba46a6d83eef64e97c6f141f7b118e405e98f97ef0240bb1c35e9b"
+        "reform-neoforge-1.21.1-0.6.0-dev.5-sources.jar": "68828334b363348ce8a8d3e0ad61c759d7871aa7153b06f24c804ecb2c1dd902",
+        "reform-neoforge-1.21.1-0.6.0-dev.5.jar": "e79aca069b5a01f77acf478860f60e936d96eedf6f7032057a600974cf78da9f",
+        "reform-neoforge-1.21.1-0.6.0-dev.5.module": "8260659c9c217b8636a29f4435bc845264c157ba12496f9bab655506da06a6db",
+        "reform-neoforge-1.21.1-0.6.0-dev.5.pom": "c6e8091f4063963ecf036fb202763ffafd752e9605fc9c30dcf8f3cacf29b6fa"
       },
-      "finalQualificationSha256": "514cf4821ee8ebf2cafb0cf37612f61eb8a3a6ecd7a7930707580aab2add2932"
+      "finalQualificationSha256": "40b4fd5a844c8b13ee7ba3aaeb5a0be388cc532a73154ae52dc5a6db6520c5d9"
     }
   }
 }

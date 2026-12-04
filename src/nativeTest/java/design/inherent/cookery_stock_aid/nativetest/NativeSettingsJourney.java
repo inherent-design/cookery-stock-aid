@@ -68,6 +68,7 @@ final class NativeSettingsJourney {
             report.put("actualSettingFactRows", factRows);
             for (var expected : List.of("CLIENT", "IMMEDIATE", "REOPEN"))
                 require(factRows.stream().anyMatch(row -> row.get("icon").equals(expected) && row.get("gutter").equals(10)), "Actual native fact glyph retains its declared meaning and gutter: " + expected);
+            verifyFooterPlacement(report, "initial");
             capture("settings-facts.png");
             replace("missing_types","9");next("native_invalid_missing_limit_typed");
         } else if (phase == 3) {
@@ -89,6 +90,7 @@ final class NativeSettingsJourney {
             require(editor==workflow.editor(DOCUMENT) && editor.dirty(),"Narrow layout retains original editor and draft");
             require(editor.form().focusField(FieldPath.ROOT.field("missing_types")),"Narrow native field can be revealed and focused");
             require(control("missing_types") instanceof EditBox,"Narrow field remains mounted");
+            verifyFooterPlacement(report, "narrow");
             capture("settings-narrow.png");clickButton("Save and apply");next("native_save_and_apply_action");
         } else if (phase == 7) {
             if(editor.busy() || editor.dirty() || editor.view().lastReceipt().isEmpty())return false;
@@ -116,6 +118,21 @@ final class NativeSettingsJourney {
         if(phase==9 && Minecraft.getInstance().screen==null && ++wait>12){NativeClientSmoke.requestUse();next("native_reopen_after_saved_preferences");}
     }
     private static AbstractWidget control(String key){return editor.form().fieldControl(FieldPath.ROOT.field(key)).orElseThrow();}
+    private static void verifyFooterPlacement(Map<String,Object> report, String stage) throws Exception {
+        var fields = Map.of("Default missing ingredient limit", "missing_types", "Open inventory drawer", "inventory_open",
+                "Remember selected recipe", "remember_recipe", "Recipe detail text size", "detail_text_size");
+        List<Map<String,Object>> measured = new ArrayList<>();
+        for (var widget : widgets(Minecraft.getInstance().screen)) if (widget.getClass().getSimpleName().equals("EntryFactWidget") && widget.visible) {
+            Field subject = widget.getClass().getDeclaredField("subject"); subject.setAccessible(true);
+            String label = ((net.minecraft.network.chat.Component)subject.get(widget)).getString();
+            String key = fields.get(label); require(key != null, "Native fact belongs to a declared cookbook field: " + label);
+            var input = control(key);
+            require(widget.getY() >= input.getY() + input.getHeight(), "Fact footer stays below its original input: " + key);
+            measured.add(Map.of("field", key, "inputBottom", input.getY()+input.getHeight(), "footerTop", widget.getY(), "caption", widget.getMessage().getString()));
+        }
+        require(!measured.isEmpty(), "Actual native fact footers measured at " + stage);
+        report.put("footerPlacement_" + stage, measured);
+    }
     private static void replace(String key,String text){
         var box=(EditBox)control(key);click(box);var screen=Minecraft.getInstance().screen;
         screen.keyPressed(GLFW.GLFW_KEY_END,0,0);int old=box.getValue().length();for(int i=0;i<old;i++)screen.keyPressed(GLFW.GLFW_KEY_BACKSPACE,0,0);
