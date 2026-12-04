@@ -58,6 +58,17 @@ final class NativeSettingsJourney {
             if (!editor.canSubmit()) return false;
             require(!editor.dirty(),"Original draft is clean");version=editor.view().snapshot().orElseThrow().version();
             report.put("widgets",widgets(mc.screen).stream().map(w->w.getClass().getSimpleName()+": "+w.getMessage().getString()).toList());
+            var factRows = new ArrayList<Map<String,Object>>();
+            for (var widget : widgets(mc.screen)) if (widget.getClass().getSimpleName().equals("EntryFactWidget") && widget.visible) {
+                Field icon = widget.getClass().getDeclaredField("icon"); icon.setAccessible(true);
+                var gutter = widget.getClass().getDeclaredMethod("iconWidth"); gutter.setAccessible(true);
+                factRows.add(Map.of("icon", icon.get(widget).toString(), "label", widget.getMessage().getString(),
+                        "gutter", gutter.invoke(widget), "bounds", List.of(widget.getX(),widget.getY(),widget.getWidth(),widget.getHeight())));
+            }
+            report.put("actualSettingFactRows", factRows);
+            for (var expected : List.of("CLIENT", "IMMEDIATE", "REOPEN"))
+                require(factRows.stream().anyMatch(row -> row.get("icon").equals(expected) && row.get("gutter").equals(10)), "Actual native fact glyph retains its declared meaning and gutter: " + expected);
+            capture("settings-facts.png");
             replace("missing_types","9");next("native_invalid_missing_limit_typed");
         } else if (phase == 3) {
             require(!editor.canSubmit(),"Invalid input cannot save");

@@ -27,6 +27,7 @@ public final class DependencyAdmission {
         check(metadata, "diegesis", "1.0.0-beta.22", false);
         check(metadata, "diegesis", "1.0.0", false);
         check(metadata, "reform", "0.6.0-dev.3", true);
+        check(metadata, "reform", "0.6.0-dev.4", true);
         check(metadata, "reform", "0.6.0-dev.1", false);
         check(metadata, "reform", "0.6.0-dev.2", false);
         check(metadata, "reform", "0.6.1", true);
