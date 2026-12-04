@@ -42,6 +42,11 @@ final class NativeCookbookJourney {
             for (int i = 0; i < Cookbook.SLOTS; i++) {
                 var point = com.pockyl.diegesis.impl.client.focus.Projector.toScreen(view.node("tray_" + i).orElseThrow().worldPosition());
                 require(point != null && point.x > 4 && point.x < mc.getWindow().getGuiScaledWidth() - 4 && point.y > 60 && point.y < mc.getWindow().getGuiScaledHeight() - 4, "Adjusted tray slot is inside the usable scene: " + i);
+                for (float dx : new float[]{-1.1f, 1.1f}) for (float dy : new float[]{-.5f, 1}) for (float dz : new float[]{-1.1f, 1.1f}) {
+                    var scene = view.node("tray_" + i).orElseThrow().toScene(dx, dy, dz);
+                    var corner = com.pockyl.diegesis.impl.client.focus.Projector.toScreen(view.toWorld(scene.x, scene.y, scene.z));
+                    require(corner != null && corner.x > 12 && corner.x < mc.getWindow().getGuiScaledWidth() - 12 && corner.y > 60 && corner.y < mc.getWindow().getGuiScaledHeight() - 24, "Full tray slot bounds keep a viewport margin: " + i);
+                }
                 points.add(List.of(point.x, point.y));
             }
             report.put("trayProjection", points);
