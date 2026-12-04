@@ -30,6 +30,10 @@ The corrective source waits for synchronized identity and preferences, preserves
 
 The unchanged full native writer/fresh-reader journey also passes on the correction: the same saved book UUID, five tray eggs, explicit source, and favorite survive a normal save and new JVM. Actual Return all conserves those five eggs; the settings round trip retains the original session. All four final native controls exit normally, their native PIDs are absent, and matching desktop access is released before readback. Original screenshots were inspected. These runs exercise source/class outputs in the owned integrated fixture, not a remote server or an installed corrective JAR. The original failing selection control remains retained. Server transfer logic, recipe matching, and dependency inputs are unchanged.
 
+## Native suggestion order
+
+A separate unchanged-product control compares every native row with Stock-Aid's published ranking. The initial 28 rows match exactly. An actual inventory pickup and tray drop conserves five eggs and switches to tray-only; the resulting 19 rows also match exactly, with the ready fried-egg recipes ahead of near matches. The original native process exits normally, and its screenshot was inspected. This resolves the source-only concern for that stock/source transition without a product change. It does not establish all pointer-held, search, favorites, reload, or pagination combinations.
+
 ## Local bootstrap checks
 
 The development baseline was checked on macOS with JDK 21, Gradle 9.2.1, and the exact dependency pins in [integration](integration.md). The following completed successfully:

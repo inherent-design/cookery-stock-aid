@@ -24,6 +24,8 @@ For native development use `./gradlew runClient` or `./gradlew runServer`. The f
 
 The verification-only `-PstockAidNativeScenario=memory` journey selects a different recipe through the native screen and closes/reopens the held book. `memoryOff` runs the same control with remembered selection disabled; prepare that preference explicitly in the owned fixture before launch. These checks observe Diegesis's session-local selection memory, not persistence of that selection across game restarts. They require the same fresh report directory, bounded wrapper, and desktop admission as the other native journeys.
 
+The `order` scenario compares the actual native recipe rows with the published ranking, then transfers the fixture's eggs into the tray through original inventory and scene controls and compares again. It exercises the automatic source switch and the resulting row order; it does not replace the native renderer or establish every search, pointer, or filter combination.
+
 `mise.toml` pins dprint, actionlint, Trivy, and git-cliff. Install them with `mise install` if you use mise, or run matching standalone tools. No login-shell startup or global tool replacement is part of the project commands.
 
 ```sh
