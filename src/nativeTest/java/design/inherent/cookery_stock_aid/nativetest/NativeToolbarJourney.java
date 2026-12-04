@@ -33,6 +33,7 @@ final class NativeToolbarJourney {
     private static ClientEditingWorkflow workflow;
     private static ClientEditor<?> editor;
     private static final List<String> observations = new ArrayList<>();
+    private static final FieldPath TILT_VALUE = FieldPath.ROOT.field("book_tilt").append(FieldPath.Part.VALUE);
     private static final DocumentId DOCUMENT = new DocumentId("cookery_stock_aid", "client");
     static boolean tick(StationView view, Map<String,Object> report) throws Exception {
         var mc = Minecraft.getInstance(); report.put("toolbarPhase",phase);report.put("observations",observations);
@@ -79,7 +80,7 @@ final class NativeToolbarJourney {
             try {editor=workflow.editor(DOCUMENT);}catch(IllegalStateException pending){return false;}
             if(!editor.canSubmit())return false;
             require(editor.form().focusField(FieldPath.ROOT.field("book_tilt")),"Actual tilt field can be focused");
-            replace("91");next("out_of_range_tilt_draft");
+            clickButton("Override");phase=18;wait=0;
         } else if(phase==8) {
             require(!editor.canSubmit() && CookbookPreferences.current().orElseThrow().bookTilt()==42,"Invalid tilt stays unapplied");
             var input=com.google.gson.JsonParser.parseString(Files.readString(file())).getAsJsonObject().getAsJsonObject("values");require(!input.has("book_tilt"),"Invalid draft leaves original legacy file unchanged");
@@ -112,14 +113,21 @@ final class NativeToolbarJourney {
         } else if(phase==15) {
             try{editor=workflow.editor(DOCUMENT);}catch(IllegalStateException pending){return false;}
             if(!editor.canSubmit())return false;
-            editor.form().focusField(FieldPath.ROOT.field("book_tilt"));replace(Integer.toString(target));phase=9;wait=0;
+            editor.form().focusField(FieldPath.ROOT.field("book_tilt"));phase=16;wait=0;
+        }
+        if(phase==18) {
+            if(editor.form().fieldControl(TILT_VALUE).isEmpty())return false;
+            replace("91");observations.add("out_of_range_tilt_draft");phase=8;wait=0;
+        } else if(phase==16) {
+            if(editor.form().fieldControl(TILT_VALUE).isEmpty())return false;
+            replace(Integer.toString(target));phase=9;wait=0;
         }
         return false;
     }
     static void closed(){if(phase==12&&Minecraft.getInstance().screen==null&&++wait>15){NativeClientSmoke.requestUse();next("native_use_reopens_new_scene");}}
     private static float tilt(StationView v){return v.node(BookStyle.DEFAULT.node()).orElseThrow().definition().transform().rotation().x();}
     private static Path file(){return Minecraft.getInstance().gameDirectory.toPath().resolve("config/cookery_stock_aid/client.json");}
-    private static void replace(String text){var box=(EditBox)editor.form().fieldControl(FieldPath.ROOT.field("book_tilt")).orElseThrow();click(box,box.getX()+box.getWidth()/2.0);var screen=Minecraft.getInstance().screen;screen.keyPressed(GLFW.GLFW_KEY_END,0,0);int old=box.getValue().length();for(int i=0;i<old;i++)screen.keyPressed(GLFW.GLFW_KEY_BACKSPACE,0,0);for(char c:text.toCharArray())screen.charTyped(c,0);screen.keyPressed(GLFW.GLFW_KEY_ENTER,0,0);}
+    private static void replace(String text){var box=(EditBox)editor.form().fieldControl(TILT_VALUE).orElseThrow();click(box,box.getX()+box.getWidth()/2.0);var screen=Minecraft.getInstance().screen;screen.keyPressed(GLFW.GLFW_KEY_END,0,0);int old=box.getValue().length();for(int i=0;i<old;i++)screen.keyPressed(GLFW.GLFW_KEY_BACKSPACE,0,0);for(char c:text.toCharArray())screen.charTyped(c,0);screen.keyPressed(GLFW.GLFW_KEY_ENTER,0,0);}
     private static void clickButton(String text){var b=widgets(Minecraft.getInstance().screen).stream().filter(w->w.visible&&w.active&&w.getMessage().getString().equals(text)).findFirst().orElseThrow(()->new IllegalStateException("No enabled "+text));click(b,b.getX()+b.getWidth()/2.0);}
     private static List<AbstractWidget> widgets(ContainerEventHandler c){var out=new ArrayList<AbstractWidget>();for(GuiEventListener child:c.children()){if(child instanceof AbstractWidget w)out.add(w);if(child instanceof ContainerEventHandler nested)out.addAll(widgets(nested));}return out;}
     private static void click(AbstractWidget b,double x){move(x,b.getY()+b.getHeight()/2.0);var s=Minecraft.getInstance().screen;s.mouseClicked(x,b.getY()+b.getHeight()/2.0,0);s.mouseReleased(x,b.getY()+b.getHeight()/2.0,0);}
