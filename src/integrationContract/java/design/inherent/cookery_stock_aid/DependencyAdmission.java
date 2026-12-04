@@ -8,6 +8,7 @@ import org.apache.maven.artifact.versioning.VersionRange;
 
 /** Exercise loader-style Maven ranges against real advertised versions and family boundaries. */
 public final class DependencyAdmission {
+    private static int checks;
     public static void main(String[] arguments) throws Exception {
         String metadata = Files.readString(Path.of(arguments[0]));
         check(metadata, "minecraft", "1.21.1", true);
@@ -25,11 +26,13 @@ public final class DependencyAdmission {
         check(metadata, "diegesis", "1.0.0-beta.20", false);
         check(metadata, "diegesis", "1.0.0-beta.22", false);
         check(metadata, "diegesis", "1.0.0", false);
-        check(metadata, "reform", "0.6.0-dev.1", true);
+        check(metadata, "reform", "0.6.0-dev.3", true);
+        check(metadata, "reform", "0.6.0-dev.1", false);
+        check(metadata, "reform", "0.6.0-dev.2", false);
         check(metadata, "reform", "0.6.1", true);
         check(metadata, "reform", "0.4.2", false);
         check(metadata, "reform", "0.7.0", false);
-        System.out.println("19 dependency admission checks passed; this is not native compatibility proof.");
+        System.out.println(checks + " dependency admission checks passed; this is not native compatibility proof.");
     }
 
     private static void check(String metadata, String mod, String version, boolean expected) throws Exception {
@@ -39,5 +42,6 @@ public final class DependencyAdmission {
         boolean admitted = VersionRange.createFromVersionSpec(matcher.group(1))
                 .containsVersion(new DefaultArtifactVersion(version));
         if (admitted != expected) throw new AssertionError(mod + " " + version + ": unexpected admission " + admitted);
+        checks++;
     }
 }

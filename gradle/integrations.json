@@ -36,20 +36,20 @@
   "reform": {
     "group": "design.inherent",
     "project": "reform-neoforge-1.21.1",
-    "versionId": "0.6.0-dev.1",
-    "releaseVersion": "0.6.0-dev.1",
-    "sha256": "593404089ab4159c0ba689a0e7ff7e21b1dd0f9b3a8beea08e121add46c98443",
-    "url": "staged-maven:design.inherent/reform-neoforge-1.21.1/0.6.0-dev.1",
+    "versionId": "0.6.0-dev.3",
+    "releaseVersion": "0.6.0-dev.3",
+    "sha256": "0559753b212b884b26cd318969fc3cd01b410711befe88985eca78d05e3b6c11",
+    "url": "staged-maven:design.inherent/reform-neoforge-1.21.1/0.6.0-dev.3",
     "runtime": {
       "modId": "reform",
       "kind": "stable",
       "minimum": "0.6.0",
       "ceiling": "0.7.0",
-      "range": "[0.6.0-dev.1,0.7)",
-      "rawBaseline": "0.6.0-dev.1",
-      "reason": "Uses new ClientEntryFacts/withEntryFacts declarations: API minimum 0.6.0 plus the exact reviewed frozen dev.1 exception. No other prerelease is admitted.",
+      "range": "[0.6.0-dev.3,0.7)",
+      "rawBaseline": "0.6.0-dev.3",
+      "reason": "Uses ClientEntryFacts/withEntryFacts (stable API minimum 0.6.0) and complete unavailable-workflow recovery. Only the reviewed dev.3 exception is admitted; dev.1/dev.2 have known recovery defects.",
       "reviewedDevelopment": [
-        "0.6.0-dev.1"
+        "0.6.0-dev.3"
       ]
     },
     "previousPublic": {
@@ -58,17 +58,17 @@
       "url": "https://github.com/mannie-exe/reform/releases/download/v0.5.0/reform-0.5.0-mc1.21.1-neoforge.jar"
     },
     "candidateProvenance": {
-      "source": "6ed6b7741946139c668cea18f23bff1e603720de",
-      "handoffSha256": "3ec90fb4d8139095a15d5afcb32f66c31db5ea67419a68dd3b657ad4bd8c1840",
+      "source": "d0b790befe74913359e4d73727ba1080e24f9ff9",
+      "handoffSha256": "25bb629089c8b68b2e6edbb9ef1977946cc0b39294e69a3865adc85fcae38508",
       "repositoryProperty": "stockAidReformRepository",
-      "status": "Frozen candidate; provider reports NF121 native first/fresh JVM and compact checks. Other provider native targets remain unrun; Stock-Aid owns its separate qualification.",
+      "status": "Frozen candidate; provider qualifies affected NF121 recovery in two native JVMs. Other provider recovery native targets are unrun; Stock-Aid owns its consumer qualification.",
       "files": {
-        "reform-neoforge-1.21.1-0.6.0-dev.1-sources.jar": "833954fd6e95bcaf58c22a2ee3ef8477f88b2bc5c76a91959966d0a829e3741f",
-        "reform-neoforge-1.21.1-0.6.0-dev.1.jar": "593404089ab4159c0ba689a0e7ff7e21b1dd0f9b3a8beea08e121add46c98443",
-        "reform-neoforge-1.21.1-0.6.0-dev.1.module": "ae773a884c8b7d8814584b3ee980fb19b5d4f1e2bb78f6f59006db16c2fda2c7",
-        "reform-neoforge-1.21.1-0.6.0-dev.1.pom": "d6b5160719534714635394d07e12311faa9ec414ba8060fb13965d15ba703bc3"
+        "reform-neoforge-1.21.1-0.6.0-dev.3-sources.jar": "d994bafa54557ebeb09a7f91fe36722db44d8ef9dfa541cf925fa763d518daef",
+        "reform-neoforge-1.21.1-0.6.0-dev.3.jar": "0559753b212b884b26cd318969fc3cd01b410711befe88985eca78d05e3b6c11",
+        "reform-neoforge-1.21.1-0.6.0-dev.3.module": "3aa28925fcb2e29725bfd16cbeb230f45347c68425d2861cc321f014717b2873",
+        "reform-neoforge-1.21.1-0.6.0-dev.3.pom": "4dd5d8f7cc1eadf5fb3ac6290eef3675bd3395994627cd5377551ab69d515f63"
       },
-      "finalQualificationSha256": "5d1867dc04e29fa47cf28691532b7fcbea0ec5f683a82fadc46e0816e5437fb3"
+      "finalQualificationSha256": "25bb629089c8b68b2e6edbb9ef1977946cc0b39294e69a3865adc85fcae38508"
     }
   }
 }
