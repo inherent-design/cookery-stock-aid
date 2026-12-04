@@ -19,22 +19,24 @@ import net.minecraft.network.chat.Component;
 
 /** One re:form file owner and its shared draft/save workflow; no parallel config serializer. */
 public final class CookbookPreferences {
-    public record Values(int missingTypes, boolean inventoryOpen, boolean rememberRecipe, int detailTextSize) {}
+    public record Values(int missingTypes, boolean inventoryOpen, boolean rememberRecipe, int detailTextSize, int bookTilt) {}
     private static final FieldKey<Integer> MISSING = FieldKey.of("missing_types", ValueTypes.integer(0, 3));
     private static final FieldKey<Boolean> INVENTORY = FieldKey.of("inventory_open", ValueTypes.bool());
     private static final FieldKey<Boolean> REMEMBER = FieldKey.of("remember_recipe", ValueTypes.bool());
     private static final FieldKey<Integer> TEXT = FieldKey.of("detail_text_size", ValueTypes.integer(90, 120));
+    private static final FieldKey<Integer> TILT = FieldKey.of("book_tilt", ValueTypes.defaultedField(ValueTypes.integer(0, 90), 42));
     private static final DocumentDefinition<Values> DEFINITION = new DocumentDefinition<>(
             new DocumentId(StockAid.MOD_ID, "client"), 1,
-            RecordType.<Values>builder(v -> new Values(v.get(MISSING), v.get(INVENTORY), v.get(REMEMBER), v.get(TEXT)))
+            RecordType.<Values>builder(v -> new Values(v.get(MISSING), v.get(INVENTORY), v.get(REMEMBER), v.get(TEXT), v.get(TILT)))
                     .field(MISSING, Values::missingTypes).field(INVENTORY, Values::inventoryOpen)
-                    .field(REMEMBER, Values::rememberRecipe).field(TEXT, Values::detailTextSize).build(),
-            () -> new Values(1, true, true, 100));
+                    .field(REMEMBER, Values::rememberRecipe).field(TEXT, Values::detailTextSize).field(TILT, Values::bookTilt).build(),
+            () -> new Values(1, true, true, 100, 42));
     private static final FormPresentation PRESENTATION = FormPresentation.EMPTY.withFieldText(List.of(
             text("missing_types", "Default missing ingredient limit", "Zero shows ready stock only. Near matches use some selected stock and may be short this many ingredient types; quantities, vessels, and soup bases stay distinct."),
             text("inventory_open", "Open inventory drawer", "Expand the player inventory drawer when opening the cookbook."),
             text("remember_recipe", "Remember selected recipe", "Restore the selected recipe when reopening this book during the current game session. Favorites are saved on the book and survive restarts."),
-            text("detail_text_size", "Recipe detail text size", "Scale the recipe details from 90% to 120%. The native book also supports its own placement and size controls.")));
+            text("detail_text_size", "Recipe detail text size", "Scale the recipe details from 90% to 120%. The native book also supports its own placement and size controls."),
+            text("book_tilt", "Book tilt", "Starting forward tilt, from 0 to 90 degrees (negative X). Default: 42 degrees. After Save, close and reopen the held cookbook. Tray placement is unchanged.")));
     private static ClientFileSettings<Values> settings;
     private static ClientEditingWorkflow childWorkflow;
 
@@ -49,7 +51,7 @@ public final class CookbookPreferences {
         var reopen = facts(ClientEntryFacts.Application.VIEW_REOPEN, "After Save, close and reopen the held cookbook to use this presentation preference. Tray contents and favorites remain on the book.");
         var form = settings.form(Component.translatable("config.cookery_stock_aid.title"), PRESENTATION).withEntryFacts(java.util.Map.of(
                 FieldPath.ROOT.field(MISSING.id()), immediate, FieldPath.ROOT.field(TEXT.id()), immediate,
-                FieldPath.ROOT.field(INVENTORY.id()), reopen, FieldPath.ROOT.field(REMEMBER.id()), reopen));
+                FieldPath.ROOT.field(INVENTORY.id()), reopen, FieldPath.ROOT.field(REMEMBER.id()), reopen, FieldPath.ROOT.field(TILT.id()), reopen));
         childWorkflow = ClientEditingWorkflow.open(parent, Component.translatable("config.cookery_stock_aid.title"),
                 List.of(form));
         return childWorkflow.screen();

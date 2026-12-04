@@ -1,5 +1,7 @@
 package design.inherent.cookery_stock_aid.nativetest;
 
+import design.inherent.cookery_stock_aid.client.CookbookPreferences;
+
 import com.pockyl.diegesis.api.client.StationView;
 import com.pockyl.diegesis.impl.client.focus.FocusScreen;
 import design.inherent.cookery_stock_aid.Cookbook;
@@ -37,7 +39,7 @@ final class NativeCookbookJourney {
             report.put("listFontWidths", List.of(regularWidth, smallWidth)); require(smallWidth < regularWidth, "Actual loaded book font uses less horizontal space");
             var bookNode = view.node(com.pockyl.diegesis.api.client.book.BookStyle.DEFAULT.node()).orElseThrow();
             report.put("bookRotation", bookNode.definition().transform().rotation().toString());
-            require(bookNode.definition().transform().rotation().x() == -35, "Reviewed scene pitches the book toward the camera");
+            require(bookNode.definition().transform().rotation().x() == -CookbookPreferences.current().orElseThrow().bookTilt(), "Reviewed scene pitches the book toward the camera");
             var bookScale = bookNode.definition().transform().scale();
             require(bookScale.x() == 1.1f && bookScale.y() == 1.1f && bookScale.z() == 1.1f, "Entire book node scales uniformly to110%; no font-only change");
             report.put("bookScale", List.of(bookScale.x(), bookScale.y(), bookScale.z()));
@@ -167,7 +169,8 @@ final class NativeCookbookJourney {
     static void button(String label) throws Exception {
         for (int attempt = 0; attempt < 2; attempt++) {
             if (clickButton(label)) return;
-            String menu = List.of("Auto", "Tray only", "Tray + inventory").contains(label) ? "Filters" : "Actions";
+            require(List.of("Auto", "Tray only", "Tray + inventory").contains(label), "Actual direct toolbar control: " + label);
+            String menu = "Filters";
             require(clickButton(menu), "Actual menu trigger: " + menu);
         }
         throw new IllegalStateException("No actual control " + label);

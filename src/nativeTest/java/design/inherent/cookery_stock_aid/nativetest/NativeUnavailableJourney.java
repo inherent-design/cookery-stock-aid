@@ -70,7 +70,7 @@ final class NativeUnavailableJourney {
             if(settings().status().lifecycle()!=ClientFileSettings.Lifecycle.READY){readyTicks=0;return false;}
             if(++readyTicks<5)return false;
             require(Arrays.equals(Files.readAllBytes(file),repair),"Successful Retry reads the exact repaired input without replacing it");
-            require(CookbookPreferences.current().orElseThrow().equals(new CookbookPreferences.Values(1,true,true,100)),"Actual original owner publishes repaired preferences");
+            require(CookbookPreferences.current().orElseThrow().equals(new CookbookPreferences.Values(1,true,true,100,42)),"Actual original owner publishes repaired preferences");
             String narration=mc.screen.getNarrationMessage().getString();report.put("recoveredNarration",narration);
             require(!narration.contains("Malformed JSON document"),"Recovered workflow must not retain the old malformed-source error in native narration");
             report.put("recoveredStatus",settings().status().toString());capture("settings-recovered.png");mc.screen.onClose();next("native_return_after_source_recovery");

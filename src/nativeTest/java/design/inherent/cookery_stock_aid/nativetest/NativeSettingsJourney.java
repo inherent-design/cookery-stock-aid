@@ -25,7 +25,7 @@ import org.lwjgl.glfw.GLFW;
 /** Existing settings over actual controls and the original file owner; no direct preference writes. */
 final class NativeSettingsJourney {
     private static final DocumentId DOCUMENT = new DocumentId("cookery_stock_aid", "client");
-    private static final CookbookPreferences.Values SAVED = new CookbookPreferences.Values(2, false, true, 110);
+    private static final CookbookPreferences.Values SAVED = new CookbookPreferences.Values(2, false, true, 110, 42);
     private static final List<Map<String, Object>> observations = new ArrayList<>();
     private static int phase, wait;
     private static ClientEditingWorkflow workflow;
@@ -46,7 +46,7 @@ final class NativeSettingsJourney {
                 require(sourceLimit() == 2, "Saved missing limit applies to actual book source");
                 observe("fresh_jvm_saved_preferences_and_actual_drawer_source"); report.put("settingsReaderPassed",true); return true;
             }
-            require(CookbookPreferences.current().orElseThrow().equals(new CookbookPreferences.Values(1,true,true,100)), "Original client defaults");
+            require(CookbookPreferences.current().orElseThrow().equals(new CookbookPreferences.Values(1,true,true,100,42)), "Original client defaults");
             require(view.isInventoryOpen(), "Original drawer open");
             NativeCookbookJourney.button("Settings"); next("actual_book_settings_action");
         } else if (phase == 1) {
@@ -120,7 +120,7 @@ final class NativeSettingsJourney {
     private static AbstractWidget control(String key){return editor.form().fieldControl(FieldPath.ROOT.field(key)).orElseThrow();}
     private static void verifyFooterPlacement(Map<String,Object> report, String stage) throws Exception {
         var fields = Map.of("Default missing ingredient limit", "missing_types", "Open inventory drawer", "inventory_open",
-                "Remember selected recipe", "remember_recipe", "Recipe detail text size", "detail_text_size");
+                "Remember selected recipe", "remember_recipe", "Recipe detail text size", "detail_text_size", "Book tilt", "book_tilt");
         List<Map<String,Object>> measured = new ArrayList<>();
         for (var widget : widgets(Minecraft.getInstance().screen)) if (widget.getClass().getSimpleName().equals("EntryFactWidget") && widget.visible) {
             Field subject = widget.getClass().getDeclaredField("subject"); subject.setAccessible(true);
