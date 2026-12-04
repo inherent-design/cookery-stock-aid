@@ -63,7 +63,9 @@ final class NativeCookbookJourney {
             tray = new double[]{point.x,point.y};
             FocusScreen.forcedMouse = tray; next("five_eggs_carried");
         } else if (phase == 2) {
-            mc.screen.mouseMoved(tray[0], tray[1]); require(view.node("tray_0").orElseThrow().isHovered(), "Actual native hit is the first tray slot"); click(mc.screen, tray[0], tray[1]); next("native_tray_drop_requested");
+            mc.screen.mouseMoved(tray[0], tray[1]);
+            report.put("hoveredAtTrayDrop", java.util.stream.IntStream.range(0, Cookbook.SLOTS).filter(i -> view.node("tray_" + i).orElseThrow().isHovered()).boxed().toList());
+            require(view.node("tray_0").orElseThrow().isHovered(), "Actual native hit is the first tray slot"); click(mc.screen, tray[0], tray[1]); next("native_tray_drop_requested");
         } else if (phase == 3) {
             if (view.state().getItem(Cookbook.slot(0)).getCount() != 5) return false;
             require(mc.player.inventoryMenu.getCarried().isEmpty() && mc.player.getInventory().getItem(1).isEmpty(), "Five eggs conserved after native transfer");
