@@ -24,16 +24,20 @@ public final class DependencyAdmission {
         check(metadata, "kaleidoscope_cookery", "1.8.0", false);
         check(metadata, "diegesis", "1.0.0-beta.21", true);
         check(metadata, "diegesis", "1.0.0-beta.20", false);
-        check(metadata, "diegesis", "1.0.0-beta.22", false);
+        check(metadata, "diegesis", "1.0.0-beta.22", true);
+        check(metadata, "diegesis", "1.0.0-beta.21.1", true);
         check(metadata, "diegesis", "1.0.0", false);
+        // Maven treats unknown dev qualifiers after final; the early guard rejects these coarse admissions.
         check(metadata, "reform", "0.6.0-dev.3", true);
         check(metadata, "reform", "0.6.0-dev.4", true);
         check(metadata, "reform", "0.6.0-dev.5", true);
-        check(metadata, "reform", "0.6.0-dev.1", false);
-        check(metadata, "reform", "0.6.0-dev.2", false);
+        check(metadata, "reform", "0.6.0-dev.1", true);
+        check(metadata, "reform", "0.6.0-dev.2", true);
+        check(metadata, "reform", "0.6.0", true);
         check(metadata, "reform", "0.6.1", true);
         check(metadata, "reform", "0.4.2", false);
         check(metadata, "reform", "0.7.0", false);
+        check(metadata, "reform", "0.7.0-beta.1", true);
         System.out.println(checks + " dependency admission checks passed; this is not native compatibility proof.");
     }
 

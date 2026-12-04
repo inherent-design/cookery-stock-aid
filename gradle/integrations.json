@@ -25,52 +25,41 @@
     "group": "maven.modrinth",
     "runtime": {
       "modId": "diegesis",
-      "kind": "exact",
+      "kind": "diegesis-beta",
       "minimum": "1.0.0-beta.21",
-      "ceiling": "",
-      "range": "[1.0.0-beta.21]",
+      "ceiling": "1.0.0",
+      "range": "[1.0.0-beta.21,1.0.0)",
       "rawBaseline": "1.0.0-beta.21",
-      "reason": "Mandatory held station/state/book beta; no verified compatibility or complete fallback for another beta."
+      "reason": "USER-selected forward runtime attempts within numeric 1.0.0-beta.N, N>=21, including numeric patch identifiers. Exact build/test pin stays beta.21. Later betas are unqualified attempts; final/RC/other families refuse. Match selected client/server builds and preserve saved data."
     }
   },
   "reform": {
     "group": "design.inherent",
     "project": "reform-neoforge-1.21.1",
-    "versionId": "0.6.0-dev.5",
-    "releaseVersion": "0.6.0-dev.5",
-    "sha256": "e79aca069b5a01f77acf478860f60e936d96eedf6f7032057a600974cf78da9f",
-    "url": "staged-maven:design.inherent/reform-neoforge-1.21.1/0.6.0-dev.5",
+    "versionId": "0.6.0",
+    "releaseVersion": "0.6.0",
+    "sha256": "72476b5f7c8fd68315c3b7c2acf5b5a0142f832efd37da96f026ed231fa203ad",
+    "url": "https://github.com/mannie-exe/reform/releases/download/v0.6.0/reform-0.6.0-mc1.21.1-neoforge.jar",
     "runtime": {
       "modId": "reform",
       "kind": "stable",
       "minimum": "0.6.0",
       "ceiling": "0.7.0",
-      "range": "[0.6.0-dev.3,0.7)",
-      "rawBaseline": "0.6.0-dev.5",
-      "reason": "Uses ClientEntryFacts/withEntryFacts (stable API minimum 0.6.0) and complete unavailable-workflow recovery. Reviewed dev.5 supplies the grouped-footer alignment repair. Dev.3/dev.4 remain reviewed fallback attempts without that repair; known-bad dev.1/dev.2 and unreviewed qualifiers refuse.",
-      "reviewedDevelopment": [
-        "0.6.0-dev.3",
-        "0.6.0-dev.4",
-        "0.6.0-dev.5"
-      ]
+      "range": "[0.6.0,0.7)",
+      "rawBaseline": "0.6.0",
+      "reason": "Public ClientEntryFacts/withEntryFacts and retained workflow recovery/footer fixes. Stable 0.6 patches are bounded runtime attempts; prereleases and unknown qualifiers refuse.",
+      "reviewedDevelopment": []
     },
     "previousPublic": {
       "versionId": "0.5.0",
       "sha256": "156678e22ceaa525457a3e3881831d2396b2a09cd169e6ccc347914f7e864293",
       "url": "https://github.com/mannie-exe/reform/releases/download/v0.5.0/reform-0.5.0-mc1.21.1-neoforge.jar"
     },
-    "candidateProvenance": {
-      "source": "2ebef61a50ac077a2f71146868ce01de0fba4157",
-      "handoffSha256": "40b4fd5a844c8b13ee7ba3aaeb5a0be388cc532a73154ae52dc5a6db6520c5d9",
-      "repositoryProperty": "stockAidReformRepository",
-      "status": "Frozen grouped-footer successor; provider four-target regressions and NF121 two-boot example qualified. Stock-Aid owns affected settings/footer/save/reopen checks. Generic unchanged-caption Retry invalidation remains open.",
-      "files": {
-        "reform-neoforge-1.21.1-0.6.0-dev.5-sources.jar": "68828334b363348ce8a8d3e0ad61c759d7871aa7153b06f24c804ecb2c1dd902",
-        "reform-neoforge-1.21.1-0.6.0-dev.5.jar": "e79aca069b5a01f77acf478860f60e936d96eedf6f7032057a600974cf78da9f",
-        "reform-neoforge-1.21.1-0.6.0-dev.5.module": "8260659c9c217b8636a29f4435bc845264c157ba12496f9bab655506da06a6db",
-        "reform-neoforge-1.21.1-0.6.0-dev.5.pom": "c6e8091f4063963ecf036fb202763ffafd752e9605fc9c30dcf8f3cacf29b6fa"
-      },
-      "finalQualificationSha256": "40b4fd5a844c8b13ee7ba3aaeb5a0be388cc532a73154ae52dc5a6db6520c5d9"
+    "publicProvenance": {
+      "tag": "v0.6.0",
+      "runtimeSha256": "72476b5f7c8fd68315c3b7c2acf5b5a0142f832efd37da96f026ed231fa203ad",
+      "sourcesSha256": "cedfc2152684bb2867dbd8a500ab1949872442f2f17f2a6610183f1963f154fa",
+      "verification": "Anonymous artifact download and both published SHA256/SHA512 manifests verified before uptake."
     }
   }
 }

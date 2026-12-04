@@ -1,12 +1,10 @@
 # Publishing
 
-There is no gameplay release yet. The current development coordinate identifies an unreleased held-book candidate, not a finished gameplay release. Publication remains a deliberate maintainer action.
+Public releases promote checked artifacts; local candidate handoffs and playtests remain separate from publication. The initial release supplies a held, command-given cookbook for the selected NeoForge target. Current gameplay limits are owned by [design](design.md) and actual coverage by [verification](verification.md).
 
-## Current private-input limit
+## Dependency inputs
 
-The local development snapshot requires the reviewed private Maven repository selected by `stockAidReformRepository`; see [development](development.md). The checked-in hosted build and standalone security commands do not provision that repository. Running this snapshot with those commands and no supplied input refuses during Gradle configuration. This is an expected input gate, not a new gameplay failure. Earlier successful hosted bootstrap runs do not qualify the current snapshot.
-
-Before selecting hosted qualification or release, either adopt and review the actual public provider input or review an explicit trusted route for supplying the exact frozen candidate. Preserve its digest checks and startup admission contract. Do not commit dependency binaries or substitute a moving checkout to make CI pass. Local candidate handoff and playtest can proceed independently; they are not release promotion.
+The current source builds against public provider artifacts, scoped repositories, and exact manifest digests. Hosted checks and the standalone security workflow use the same public resolution path, with no staged private input. Historical private candidates and their qualification remain retained evidence, not installation instructions. If a future development branch selects a private API, qualify its trusted input provisioning before expecting hosted checks or promotion to pass.
 
 ## Checked-artifact promotion
 
@@ -28,4 +26,4 @@ Permissions are read-only for checks and artifact selection; only the release jo
 
 Keep exact checked artifact identities and runtime attempt policy separate in release notes. Name the tested tuple, admitted family/qualifiers, actual changed-consumer scope, narrower exceptions, and actionable incompatibility recovery. A forward admission decision is not proof that all future patches work. Preserve mandatory providers and provider-first delivery only when a new API is actually required; no unreleased re:form update is required by this policy.
 
-Use the next appropriate unreleased development context now; there is no earlier stable Stock-Aid release to patch. Once stable releases exist, use a compatible maintenance version for compatible changes, without relabelling API/format/authority breakage as a patch. Do not rewrite a released artifact, force a pack update, or install/restart a personal instance. Coarse metadata, qualifier guards, packaged contracts, tests, and guidance must agree before promotion.
+Reserve a unique version before emitting new product bytes. Use a compatible maintenance version for compatible changes, without relabelling API, format, or authority breakage as a patch. Do not rewrite a released artifact, force a pack update, or install/restart a personal instance. Coarse metadata, qualifier guards, packaged contracts, tests, and guidance must agree before promotion.

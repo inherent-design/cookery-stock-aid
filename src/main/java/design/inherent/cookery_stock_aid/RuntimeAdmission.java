@@ -1,6 +1,7 @@
 package design.inherent.cookery_stock_aid;
 
 import java.io.IOException;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -10,11 +11,13 @@ import java.util.regex.Pattern;
 /** Metadata-only selection for this mod's mandatory components, before any owned registration. */
 final class RuntimeAdmission {
     private static final Pattern STABLE = Pattern.compile("(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)");
+    private static final Pattern DIEGESIS_BETA = Pattern.compile("1\\.0\\.0-beta\\.((?:0|[1-9][0-9]*)(?:\\.(?:0|[1-9][0-9]*))*)");
     private static final String COOKERY_SUFFIX = "-neoforge+mc1.21.1";
 
     public record Contract(String provider, String kind, String baseline, String minimum, String ceiling, List<String> reviewedDevelopment) {
         public Contract { reviewedDevelopment = List.copyOf(reviewedDevelopment); }
         public String window() {
+            if (kind.equals("diegesis-beta")) return minimum + " and later numeric 1.0.0 betas, before final " + ceiling;
             return (kind.equals("exact") ? "[" + minimum + "]" : "[" + minimum + "," + ceiling + ") stable")
                     + (reviewedDevelopment.isEmpty() ? "" : "; reviewed candidate " + String.join(", ", reviewedDevelopment));
         }
@@ -57,6 +60,19 @@ final class RuntimeAdmission {
                     ? accepted(c, raw)
                     : new Decision(c, raw, State.REFUSED, "This game/beta contract admits only the exact declared version.");
         }
+        if (c.kind().equals("diegesis-beta")) {
+            var floor = beta(c.minimum());
+            if (floor == null || !c.ceiling().equals("1.0.0")) throw new IllegalStateException("Malformed Diegesis beta contract");
+            var value = beta(raw);
+            if (value == null) return new Decision(c, raw, State.REFUSED,
+                    "Use a numeric 1.0.0-beta version; final releases, RCs, unknown qualifiers and game/loader suffixes are outside this policy.");
+            for (int i = 0; i < Math.max(value.size(), floor.size()); i++) {
+                int order = (i < value.size() ? value.get(i) : BigInteger.ZERO).compareTo(i < floor.size() ? floor.get(i) : BigInteger.ZERO);
+                if (order < 0) return new Decision(c, raw, State.REFUSED, "Installed beta precedes the held-book API floor.");
+                if (order > 0) return accepted(c, raw);
+            }
+            return accepted(c, raw);
+        }
         String version = raw;
         if (c.kind().equals("cookery-neoforge") && raw.endsWith(COOKERY_SUFFIX)) {
             version = raw.substring(0, raw.length() - COOKERY_SUFFIX.length());
@@ -78,6 +94,13 @@ final class RuntimeAdmission {
                 raw.equals(c.baseline())
                         ? "Version matches the build baseline; installed bytes and native behavior are not thereby verified."
                         : "Admitted compatibility attempt; this installed version has not been qualified by the build pin.");
+    }
+
+    private static List<BigInteger> beta(String value) {
+        if (value == null || value.length() > 128) return null;
+        var match = DIEGESIS_BETA.matcher(value);
+        if (!match.matches()) return null;
+        return java.util.Arrays.stream(match.group(1).split("\\.")).map(BigInteger::new).toList();
     }
 
     private static int[] stable(String value) {
@@ -113,7 +136,7 @@ final class RuntimeAdmission {
                         .append(d.contract().baseline()).append(". ").append(d.reason());
             }
         }
-        return text.append("\nNo Stock-Aid book component was activated. Install the matching NeoForge 1.21.1 providers in the declared stable families or exact reviewed candidate (Diegesis beta.21 exactly), or restore the previous complete compatible tuple before the next launch. Keep game/loader libraries and saved data intact. Nothing was updated, disabled, or retried automatically.").toString();
+        return text.append("\nNo Stock-Aid book component was activated. Install the matching NeoForge 1.21.1 providers within the declared contracts (Diegesis numeric 1.0.0 beta.21 or later; match the selected client/server build), or restore the previous complete compatible tuple before the next launch. Keep game/loader libraries and saved data intact. Nothing was updated, disabled, or retried automatically.").toString();
     }
 
     private RuntimeAdmission() {}

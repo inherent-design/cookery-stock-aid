@@ -2,13 +2,13 @@
 
 A held recipe book for discovering what you can cook from the ingredients you have.
 
-**Unreleased development:** the held cookbook, real persistent tray, Cookery suggestions, favorites, and shared configuration are implemented. Native server, client save/reopen, and representative settings checks pass. Server-side death/drop and dimension-travel controls also pass. A pack candidate is available for review; connected-client lifecycle, broader accessibility, and delivery qualification remain open. There is no public gameplay release.
+The held cookbook, persistent ingredient tray, Cookery suggestions, favorites, and client settings are available for NeoForge. This is an early release: only normal/flex wok and stockpot recipes are indexed, the book is supplied by command, and broader connected-client lifecycle and accessibility checks remain open. See [verification](docs/verification.md) for tested scope.
 
 ## Cookbook workflow
 
 Open the book to browse Cookery recipes available from its tray and your player inventory. New books use **Auto**: an empty tray includes your inventory; adding ingredients uses tray only; clearing it includes inventory again. Choose **Tray only** or **Tray + inventory** for a manual source that stays selected through tray changes. Existing books retain their previous explicit source; select Auto to opt in. Keep tray items and favorite recipes in the book until you remove them.
 
-The initial test book is held and supplied with `/give @s cookery_stock_aid:cookbook`; acquisition and any later placed or always-available access remain review decisions. Tray items are real items. Recipe details show ingredient quantities and separate requirements. Selecting a suggestion does not consume ingredients or start cooking.
+The book is held and supplied with `/give @s cookery_stock_aid:cookbook`; there is no survival crafting recipe yet. Tray items are real items. Recipe details show ingredient quantities and separate requirements. Selecting a suggestion does not consume ingredients or start cooking.
 
 Suggestions use a missing-ingredient-type limit: Ready now, or up to one, two, or three short types. Several missing units of the same ingredient count once; details retain exact quantities. Near matches use some of your selected stock, and ready stock sorts first. Vessels and soup bases remain separate requirements; the book does not inspect a cooking station. The initial index covers normal/flex wok and stockpot recipes. Other Cookery processors are not yet indexed.
 
@@ -18,7 +18,7 @@ The native book supplies search and page controls. Stock-Aid's compact toolbar k
 
 The only current target is **Minecraft 1.21.1, NeoForge, and Java 21**, with **Kaleidoscope Cookery**, **Diegesis**, and **re:form** on both sides. The exact development pins and admitted version ranges live in [integration](docs/integration.md). No Fabric implementation or additional cooking mod is selected.
 
-There is no gameplay release to install yet. The current source uses an explicitly staged, frozen provider candidate; see [development](docs/development.md) for the required repository input and build checks.
+Download the mod from [GitHub releases](https://github.com/mannie-exe/cookery-stock-aid/releases). Install it with all three required providers on the client and server. Diegesis beta.21 is the tested build; later numeric betas in the same series are admitted attempts, not verified replacements. Keep the selected Diegesis build the same on both sides. Exact inputs, ranges, and recovery guidance are in [integration](docs/integration.md).
 
 ## Documentation
 

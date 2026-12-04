@@ -4,11 +4,7 @@
 
 Install JDK 21, Python 3.11 or newer, and Git. The checked-in Wrapper uses Gradle 9.2.1 and verifies its distribution checksum. NeoForge ModDevGradle sets up the game toolchain. Dependencies download on the first build; use existing Gradle caches rather than copying another checkout or instance.
 
-The current development pin is a frozen private provider candidate. Obtain the reviewed Maven-layout repository named by `gradle/integrations.json`; its four pinned JAR/source/POM/module files are verified before resolution. Do not substitute a moving checkout or Maven Local. Set the project-specific property for this shell, or pass `-PstockAidReformRepository=/path/to/reviewed/repository` to each Gradle command. This selects inputs, not an installation or publication:
-
-```sh
-export ORG_GRADLE_PROJECT_stockAidReformRepository=/path/to/reviewed/repository
-```
+The public re:form input resolves from its scoped GitHub release repository; Cookery and Diegesis resolve from their scoped Modrinth repositories. `verifyIntegrationArtifacts` checks the exact binary digests before compilation. No private repository property or Maven Local installation is needed for the current source. Build pins and runtime attempt policy have separate owners in [integration](integration.md).
 
 ```sh
 ./gradlew --no-daemon check build
@@ -40,7 +36,7 @@ mise run check:ci
 mise run check:security
 ```
 
-Markdown formatting is `dprint fmt`; prose stays unwrapped. Keep Java consistent with the surrounding four-space style. CI runs build/package checks on Linux, Windows, and macOS. Local success does not establish those hosted results. The current private-provider input gate is described in [publishing](publishing.md).
+Markdown formatting is `dprint fmt`; prose stays unwrapped. Keep Java consistent with the surrounding four-space style. CI runs build/package checks on Linux, Windows, and macOS. Local success does not establish those hosted results. The public dependency inputs and promotion gates are described in [publishing](publishing.md).
 
 ## Dependency inventory and storage
 
