@@ -1,0 +1,73 @@
+package design.inherent.cookery_stock_aid;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Metadata policy checks, including Maven's upper-family prerelease hole. */
+public final class RuntimeAdmissionChecks {
+    private static int checks;
+
+    public static void main(String[] arguments) {
+        var contracts = RuntimeAdmission.contracts();
+        if (contracts.size() != 6) throw new AssertionError("Expected six mandatory contracts");
+        for (var c : contracts) expect(c, c.baseline(), RuntimeAdmission.State.BASELINE_VERSION);
+        var reform = find(contracts, "reform");
+        try {
+            var metadata = org.apache.maven.artifact.versioning.VersionRange.createFromVersionSpec("[0.5.0,0.6)");
+            if (!metadata.containsVersion(new org.apache.maven.artifact.versioning.DefaultArtifactVersion("0.6.0-beta.1"))) {
+                throw new AssertionError("Reassess the recorded Maven qualifier counterexample");
+            }
+            checks++;
+        } catch (org.apache.maven.artifact.versioning.InvalidVersionSpecificationException failure) {
+            throw new AssertionError(failure);
+        }
+        for (String value : List.of("0.5.1", "0.5.99")) expect(reform, value, RuntimeAdmission.State.COMPATIBLE_ATTEMPT);
+        for (String value : List.of("0.4.2", "0.6.0", "0.6.0-beta.1", "0.5.1-dev.1", "0.5.1-rc.1", "0.5.1+unknown", "0.5", "99.0.0", "0.05.1")) {
+            expect(reform, value, RuntimeAdmission.State.REFUSED);
+        }
+        var cookery = find(contracts, "kaleidoscope_cookery");
+        for (String value : List.of("1.7.1", "1.7.1-neoforge+mc1.21.1", "1.7.99-neoforge+mc1.21.1")) {
+            expect(cookery, value, RuntimeAdmission.State.COMPATIBLE_ATTEMPT);
+        }
+        for (String value : List.of("1.6.9-neoforge+mc1.21.1", "1.8.0-neoforge+mc1.21.1", "1.8.0-beta.1", "1.7.1-beta.1-neoforge+mc1.21.1", "1.7.1-fabric+mc1.21.1", "1.7.1-neoforge+mc1.21.2", "1.7.1-other")) {
+            expect(cookery, value, RuntimeAdmission.State.REFUSED);
+        }
+        var diegesis = find(contracts, "diegesis");
+        for (String value : List.of("1.0.0-beta.20", "1.0.0-beta.22", "1.0.0", "1.0.0-beta.21+1.21.1-neoforge")) {
+            expect(diegesis, value, RuntimeAdmission.State.REFUSED);
+        }
+        var neo = find(contracts, "neoforge");
+        expect(neo, "21.1.266", RuntimeAdmission.State.COMPATIBLE_ATTEMPT);
+        for (String value : List.of("21.1.264", "21.2.0", "21.2.0-beta.1", "21.1.266-beta.1")) expect(neo, value, RuntimeAdmission.State.REFUSED);
+        var fml = find(contracts, "fml");
+        expect(fml, "4.0.46", RuntimeAdmission.State.COMPATIBLE_ATTEMPT);
+        for (String value : List.of("3.0.0", "4.0.44", "5.0.0", "5.0.0-beta.1")) expect(fml, value, RuntimeAdmission.State.REFUSED);
+        expect(find(contracts, "minecraft"), "1.21.2", RuntimeAdmission.State.REFUSED);
+        expect(find(contracts, "minecraft"), "1.21.1-pre1", RuntimeAdmission.State.REFUSED);
+        for (var c : contracts) expect(c, null, RuntimeAdmission.State.REFUSED);
+
+        Map<String, String> installed = new HashMap<>();
+        contracts.forEach(c -> installed.put(c.provider(), c.baseline()));
+        installed.put("reform", "0.6.0-beta.1");
+        installed.remove("diegesis");
+        var decisions = RuntimeAdmission.inspect(contracts, installed);
+        if (decisions.stream().filter(d -> !d.admitted()).count() != 2) throw new AssertionError("Mismatches were not aggregated");
+        String report = RuntimeAdmission.refusal(decisions, "DEDICATED_SERVER");
+        for (String part : List.of("reform", "0.6.0-beta.1", "diegesis", "<missing>", "0.5.0", "DEDICATED_SERVER", "No Stock-Aid book component", "restore the previous")) {
+            if (!report.contains(part)) throw new AssertionError("Missing failure guidance: " + part);
+        }
+        checks += 2;
+        System.out.println(checks + " runtime admission/refusal checks passed; synthetic versions do not qualify newer binaries.");
+    }
+
+    private static RuntimeAdmission.Contract find(List<RuntimeAdmission.Contract> contracts, String id) {
+        return contracts.stream().filter(c -> c.provider().equals(id)).findFirst().orElseThrow();
+    }
+
+    private static void expect(RuntimeAdmission.Contract c, String version, RuntimeAdmission.State expected) {
+        var actual = RuntimeAdmission.evaluate(c, version);
+        if (actual.state() != expected) throw new AssertionError(c.provider() + " " + version + ": " + actual);
+        checks++;
+    }
+}

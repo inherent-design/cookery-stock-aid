@@ -2,16 +2,18 @@
 
 ## Development pins and runtime admission
 
-| Dependency           | Build input                               | Loader admission  | Meaning                                                                |
-| -------------------- | ----------------------------------------- | ----------------- | ---------------------------------------------------------------------- |
-| Minecraft            | 1.21.1                                    | `[1.21.1,1.21.2)` | The selected game patch only.                                          |
-| NeoForge             | 21.1.265                                  | `[21.1.265,21.2)` | Later patches in the same game family may load.                        |
-| Kaleidoscope Cookery | `COtTVhOl`: 1.7.0-neoforge+mc1.21.1       | `[1.7.0,1.8)`     | The 1.7 patch family, not future minor releases.                       |
-| Diegesis             | `BmVVo8me`: 1.0.0-beta.21+1.21.1-neoforge | `[1.0.0-beta.21]` | Exactly the current beta API; the JAR advertises this shorter version. |
+| Dependency           | Exact build input                         | Runtime attempt contract | Meaning                                                                       |
+| -------------------- | ----------------------------------------- | ------------------------ | ----------------------------------------------------------------------------- |
+| Minecraft            | 1.21.1                                    | `[1.21.1]`               | The selected game patch only.                                                 |
+| NeoForge             | 21.1.265                                  | `[21.1.265,21.2)`        | Stable patches in the same game family.                                       |
+| FML                  | 4.0.45, supplied by NeoForge              | `[4.0.45,5)`             | Stable releases from the checked startup API floor.                           |
+| Kaleidoscope Cookery | `COtTVhOl`: 1.7.0-neoforge+mc1.21.1       | `[1.7.0,1.8)`            | Stable 1.7 patches with the recognized version scheme.                        |
+| Diegesis             | `BmVVo8me`: 1.0.0-beta.21+1.21.1-neoforge | `[1.0.0-beta.21]`        | Exactly the current beta API; runtime metadata omits the distribution suffix. |
+| re:form              | 0.5.0                                     | `[0.5.0,0.6)`            | Stable 0.5 patches, not future minor or prerelease builds.                    |
 
-These are NeoForge/Maven-style intervals, not caret ranges. Admission expresses policy; it does not prove all admitted future builds work. The exact compiled tuple and observed coverage belong in [verification](verification.md). Diegesis itself requires at least NeoForge 21.1.253; the project uses the stricter compile floor above. Raising a floor or widening a range needs a deliberate review.
+These are NeoForge/Maven-style intervals, not caret ranges. Admission expresses policy; it does not prove all admitted future builds work. The exact compiled tuple and observed coverage belong in [verification](verification.md). A matching raw version is labelled a baseline-version match, not proof that installed bytes or behavior were tested. Diegesis itself requires at least NeoForge 21.1.253; the project declares the independently checked runtime minimum above. `neo_version` is the compile pin; `neo_minimum` is the required floor. Likewise, `fml_baseline` and `fml_minimum` are separate: this new startup adapter has been checked against FML 4.0.45, so it makes no older-FML API claim. Do not move that floor merely because the compile pin advances. Raising a floor or widening a family needs a contract review.
 
-The game and loader pins live in `gradle.properties`. Exact Modrinth IDs also live there; `gradle/integrations.json` records public binary provenance and SHA-256. `verifyIntegrationArtifacts` verifies the resolved inputs before compilation. Required dependency declarations are expanded into `neoforge.mods.toml`. Dependencies are resolved from scoped repositories, not bundled into the JAR.
+The game and loader build pins and independent NeoForge/FML minima live in `gradle.properties`. Exact Modrinth IDs also live there; `gradle/integrations.json` owns public binary provenance, SHA-256, mandatory provider IDs, runtime families, schemes, and exception reasons. `verifyIntegrationArtifacts` verifies the resolved inputs before compilation. Required dependency declarations are expanded into `neoforge.mods.toml`. Dependencies are resolved from scoped repositories, not bundled into the JAR. Gradle generates the shipped `META-INF/stock-aid-dependencies.properties` from those same contracts. `RuntimeAdmission` reads native loaded-mod metadata and applies the qualifier rules before any owned content or book registration. It does not initialize foreign API classes to make this decision.
 
 ## Cookery
 
@@ -35,11 +37,37 @@ The exact public NeoForge binary is resolved through its scoped GitHub-release I
 
 Follow the shared [interface writing](https://github.com/mannie-exe/reform/blob/v0.5.0/docs/development/interface-writing.md), [composition](https://github.com/mannie-exe/reform/blob/v0.5.0/docs/development/composition.md), and [client workflows](https://github.com/mannie-exe/reform/blob/v0.5.0/docs/development/client-workflows.md) contracts. Keep declared field labels/help distinct from serialized IDs, one draft per actual document, saved versus applied outcomes explicit, and errors/focus available. Do not treat client settings as server inventory authority.
 
+## Bounded attempts and mandatory activation
+
+All three providers are fundamental dependencies, not optional adapters. No feature switch can bypass them, make an absent provider safe, or change a remote server's policy. There is no complete vanilla fallback for the planned book/station/configuration service. Refuse the Stock-Aid component before its owned registration if any required contract fails; do not partially activate the book or silently rewrite settings.
+
+Cookery's released metadata advertises `1.7.0-neoforge+mc1.21.1`. Accept a stable three-part version in the 1.7 family, either plain or with that exact recognized NeoForge/game suffix. Reject another game/loader suffix and beta/RC/snapshot/unknown qualifiers rather than stripping all suffixes. The public recipe API justifies patch attempts; no stable-major or future-minor promise is inferred.
+
+re:form accepts stable three-part 0.5 releases from its checked floor. The in-development 0.5.1 work is not a selected build input or prerequisite. A future published 0.5 patch can be attempted without a Stock-Aid release solely to change its number; that is not native qualification of the newer binary. An unpublished candidate requires a separately reviewed exact exception, not admission of all development versions.
+
+Diegesis remains exactly beta.21. Its held station, synchronization, item state, and book contracts are mandatory and prerelease APIs have no checked forward guarantee here. This is a documented narrow exception, not a default exact-pin rule applied to every dependency. Review the affected schema/lifecycle/public API before allowing another beta; a similar version string is insufficient.
+
+Maven metadata ranges alone can include the next family's prerelease below its final ceiling. The metadata-only startup guard therefore rejects non-stable NeoForge/FML/re:form versions and Cookery's unrecognized qualifiers even when the coarse range would admit them. Minecraft and the selected Diegesis beta use exact contracts. No unknown prerelease is silently promoted to a stable version.
+
+## Failure, recovery, and evidence
+
+Exact build/test inputs, runtime attempt windows, and a pack's selected installation tuple have different owners. Admission never downloads a dependency, edits a pack, restarts a process, or certifies a server/client combination. Builds continue using the pinned binary hashes regardless of runtime windows.
+
+The startup guard reports each reached mismatch with provider, raw installed version, expected contract, build baseline, physical side, reason, and compatible recovery. Independent reached failures are aggregated; NeoForge may reject missing or out-of-range dependencies before Stock-Aid runs and present its own loader report instead. A baseline-version match does not hash or qualify the installed JAR. Other admitted versions are compatibility attempts, and unknown or incompatible required providers are refused.
+
+Install compatible providers for the selected NeoForge/game target, or restore the previous complete compatible tuple before restarting. Keep saved data and platform libraries intact. Do not turn a mandatory provider into an optional dependency, delete persistent content to make startup succeed, or automatically retry an uncertain effect. There are no optional adaptation units or quarantine/disable service in the current baseline; none is invented for this policy.
+
+After loading or after an operation starts, retain the original failure and actual partial/unknown result. There is no generic rollback or unload guarantee. A future bounded fallback needs its own proven authority/lifecycle boundary; a caught exception is not such proof. Keep UI, logs, and later structured reports derived from the same facts, with actionable details available even when startup prevents opening settings.
+
 ## Updating dependencies
 
 1. Inspect the upstream release metadata, target loader/game, licenses, and affected public APIs.
-2. Update exact IDs, binary digests, and matching admission declarations together. Do not approve a new beta by name alone.
-3. Run the build and compile-only probes, inspect the packaged metadata, resolve the security inventory, and review findings.
+2. Update exact build IDs and binary digests independently of runtime floors. Review API, private hooks if introduced, persistence/wire formats, loader/game scheme, known exclusions, and complete fallback before changing an attempt window. Reconcile generated metadata and qualifier guards together. Do not approve a new beta by name alone.
+3. Run the build, API probes, coarse Maven cases, and provider-aware admission/refusal cases; inspect packaged metadata/contracts, resolve security inventory, and review findings. Cover minimum/baseline, an admitted patch, older/upper bounds, wrong game/loader suffix, prerelease/unknown, and missing mandatory providers. Synthetic versions prove policy decisions only. Use real newer artifacts before claiming their behavior; recheck the actual changed consumer and an isolating refusal without repeating unrelated peer matrices.
 4. Once gameplay exists, exercise relevant held lifecycle, item conservation, source switching, recipe reload, and matching cases on actual clients and a server before describing the new tuple as supported.
 
 No runtime compatibility matrix beyond this target is promised. A future Fabric port is an independent decision, not an active source set.
+
+## Current maintenance context
+
+`0.1.0-dev.1` was a repository/bootstrap, not a prior stable gameplay release. The unreleased `0.1.0-dev.2` context adopts this policy with unchanged exact Cookery/Diegesis/re:form inputs, independent runtime floors, generated mandatory contracts, qualifier guards, and focused checks. It preserves the active cookbook proposal. See [verification](verification.md) for actual outcomes and native limits; no publication or personal rollout is selected.

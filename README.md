@@ -8,7 +8,7 @@ A held recipe book for discovering what you can cook from the ingredients you ha
 
 Open the book to browse Cookery recipes available from its tray and your player inventory. Add ingredients to the tray to focus on those ingredients; changing the tray switches the source to tray-only. Switch between **Tray only** and **Tray + inventory** explicitly whenever needed. Keep tray items and favorite recipes in the book until you remove them.
 
-The book is held, not placed. Tray items are real items. The first implementation will explain how to make a selected recipe; selecting a suggestion must not consume ingredients or start cooking.
+The initial test book is held and supplied with `/give` once registered; acquisition and any later placed or always-available access remain review decisions. Tray items are real items. The first implementation will explain how to make a selected recipe; selecting a suggestion must not consume ingredients or start cooking.
 
 ## Target and dependencies
 

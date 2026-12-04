@@ -18,6 +18,14 @@ The [corrected-source run](https://github.com/mannie-exe/cookery-stock-aid/actio
 
 Release promotion has refusal/selection tests; no tag, draft, public release, or anonymous release-download qualification has been performed.
 
+## Unreleased admission maintenance
+
+The local `0.1.0-dev.2` changes build on main `ad28ecb` with the same exact provider binaries. `check build securityDependencies --write-locks` passes with 19 coarse Maven cases and 52 provider-aware admission/refusal checks. These include the observed Maven counterexample that `[0.5.0,0.6)` admits `0.6.0-beta.1`, which the startup guard rejects, plus wrong Cookery target/qualifiers, exact Diegesis beta admission, missing mandatory providers, aggregated failures, and actionable recovery text. Synthetic version strings test decisions, not future provider behavior.
+
+The headless `runAdmissionData` startup reaches the actual constructor and all six baseline-version decisions with the pinned tuple; the final run exits normally. A separate negative control temporarily raised only the generated test contract's re:form floor to `0.5.1`: the actual `0.5.0` provider was refused before the baseline loaded, with provider/window/recovery guidance. The original generated resource was restored byte for byte. This is not adoption or qualification of re:form `0.5.1`. NeoForge identifies the data entry point as physical CLIENT; it exercises neither rendering nor a dedicated server/world.
+
+Both new archives pass metadata, contract-resource, license, foreign-class, and test-probe exclusion checks. Seven tooling tests, documentation formatting/links, and actionlint pass. A fresh Trivy inventory still contains 90 packages and the same 12 unresolved provided-runtime findings, with no new blocking findings or source secrets. Prior `dev.1` artifacts are retained unchanged. The new local snapshot has no hosted three-OS or gameplay qualification and has not been pushed or released.
+
 No native book, recipe suggestion, item transfer, persistence, rendering, accessibility, performance, or gameplay behavior has been qualified. Those features are not implemented in this baseline. Compile probes establish API shape only, not safe runtime use.
 
 Before a gameplay release, cover server authority, item conservation, held-stack replacement, death/disconnect/dimension changes, source switching, recipe/tag reload, quantities, normal/flex precedence, soup base/vessel requirements, favorite persistence, keyboard access, and stale requests through the real owners. Add meaningful tests as those behaviors are implemented rather than inventing green placeholders now.

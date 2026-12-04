@@ -12,7 +12,7 @@ Normal and flex recipes have different matching semantics. Cookery's nine-input 
 
 ## Held interaction and persistence
 
-Use Diegesis's held-station and book APIs. Do not require placement, a block entity, a block model, or another cooking mod. Real tray items must be conserved across closing, reopening, death, dimension changes, disconnects, and stack replacement. The server owns mutations; client presentation cannot establish availability or consume items.
+Use Diegesis's held-station and book APIs for the initial review. Testing can use `/give` after an item is actually registered; no acquisition recipe is selected. “Cookery: Stock-Aid's Cookbook” is a provisional item name. Placement, a block entity/model, and other cooking mods are not initial requirements. After playtest, review whether access remains item-bound or also supports placed or always-available routes, possibly configurably; those routes are not selected implementation yet. Real tray items must be conserved across closing, reopening, death, dimension changes, disconnects, and stack replacement. The server owns mutations; client presentation cannot establish availability or consume items.
 
 Favorites reference recipe IDs, not copied output stacks or executable recipe data. Missing recipes after a reload must remain understandable and removable rather than silently substituting another recipe.
 
@@ -23,6 +23,10 @@ Favorites reference recipe IDs, not copied output stacks or executable recipe da
 - Reopening behavior for a populated tray, explicit source choices, removing the last item, and clearing the tray.
 - Where recipe favorites live and whether they follow an individual book or the player.
 - Sorting and missing-ingredient presentation, including multiple matching normal/flex recipes.
-- Book acquisition, item appearance, accessibility, and keyboard alternatives to dragging.
+- Final item name, acquisition, item appearance, access routes, accessibility, and keyboard alternatives to dragging. A single-color generated PNG is only a temporary item placeholder.
 
 Cookery behavior changes or a replacement recipe system are allowed directions for discussion, not selected implementation in this baseline. Fabric, Hands-On Vanilla/Delight, and Farmer's Delight are not initial dependencies.
+
+## Review before expansion
+
+Review the source-informed cookbook/settings proposal before committing to substantial implementation. Develop a safe, useful native slice, then hand a fixed artifact and dependency/configuration packet to the modpack owner for an isolated instance and user playtest. Record the user's retain/change/defer decisions before expanding storage, access modes, or major UX. Subsequent selected batches repeat the candidate/playtest boundary. Release qualification remains distinct from a preview, build, or preference approval. No native candidate or gameplay implementation is created by the current visual proposal.

@@ -23,21 +23,24 @@ def check(root, artifacts=False):
         if line and not line.startswith('#')
     )
     raw = (root / 'src/main/resources/META-INF/neoforge.mods.toml').read_text(encoding="utf-8")
-    for key in ('mod_version', 'neo_version'):
+    for key in ('mod_version', 'neo_minimum', 'fml_minimum'):
         raw = raw.replace('${' + ('version' if key == 'mod_version' else key) + '}', properties[key])
+    pins = json.loads((root / 'gradle/integrations.json').read_text(encoding="utf-8"))
+    for pin in pins.values():
+        raw = raw.replace('${' + pin['runtime']['modId'] + '_range}', pin['runtime']['range'])
     metadata = tomllib.loads(raw)
+    require(metadata['loaderVersion'] == f"[{properties['fml_minimum']},5)", 'FML minimum mismatch')
     require(metadata['mods'][0]['modId'] == 'cookery_stock_aid', 'Unexpected mod ID')
     dependencies = {d['modId']: d for d in metadata['dependencies']['cookery_stock_aid']}
     require(set(dependencies) == {'minecraft', 'neoforge', 'kaleidoscope_cookery', 'diegesis', 'reform'},
             'Required integration set changed; review target policy')
     require(all(d['type'] == 'required' and d['side'] == 'BOTH' for d in dependencies.values()),
             'Integrations must be required on both sides')
-    require(dependencies['minecraft']['versionRange'] == '[1.21.1,1.21.2)', 'Unexpected game range')
-    require(dependencies['neoforge']['versionRange'] == f"[{properties['neo_version']},21.2)",
+    require(dependencies['minecraft']['versionRange'] == '[1.21.1]', 'Unexpected game target')
+    require(dependencies['neoforge']['versionRange'] == f"[{properties['neo_minimum']},21.2)",
             'NeoForge range must remain in the selected game family')
     require(dependencies['diegesis']['versionRange'] == '[1.0.0-beta.21]',
             'Review a beta API change before changing admission')
-    pins = json.loads((root / 'gradle/integrations.json').read_text(encoding="utf-8"))
     require(pins['kaleidoscope-cookery']['versionId'] == properties['cookery_version'], 'Cookery pin mismatch')
     require(pins['diegesis-api']['versionId'] == properties['diegesis_version'], 'Diegesis pin mismatch')
     require(pins['reform']['versionId'] == properties['reform_version'], 're:form pin mismatch')
@@ -63,7 +66,7 @@ def check(root, artifacts=False):
             with zipfile.ZipFile(path) as jar:
                 require(jar.testzip() is None, f'Corrupt archive: {path}')
                 names = jar.namelist()
-                require(not any('ApiContract' in n or 'DependencyAdmission' in n for n in names),
+                require(not any('ApiContract' in n or 'DependencyAdmission' in n or 'RuntimeAdmissionChecks' in n for n in names),
                         'Integration probe leaked into product')
                 require(not any(n.startswith(('com/', 'net/')) or n.endswith('.jar') for n in names),
                         'Foreign classes or nested dependency JAR in product')
@@ -71,6 +74,7 @@ def check(root, artifacts=False):
                     require('design/inherent/cookery_stock_aid/StockAid.class' in names, 'Entrypoint missing')
                     require(jar.read('META-INF/neoforge.mods.toml').decode() == raw, 'Packaged metadata mismatch')
                     require(jar.read('LICENSE') == (root / 'LICENSE').read_bytes(), 'License missing or changed')
+                    require('META-INF/stock-aid-dependencies.properties' in names, 'Runtime contracts missing')
             print(f'{path.name}: SHA-256 {hashlib.sha256(path.read_bytes()).hexdigest()}')
     print('Project checks passed.')
 

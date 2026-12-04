@@ -5,7 +5,16 @@
     "releaseVersion": "1.7.0-neoforge+mc1.21.1",
     "sha256": "49f61b54e38298d90bccd22d23af4ae2a43a5c260c97f2c90941845f11bd0aff",
     "url": "https://cdn.modrinth.com/data/v17FatAc/versions/COtTVhOl/kaleidoscopecookery-1.7.0-neoforge%2Bmc1.21.1.jar",
-    "group": "maven.modrinth"
+    "group": "maven.modrinth",
+    "runtime": {
+      "modId": "kaleidoscope_cookery",
+      "kind": "cookery-neoforge",
+      "minimum": "1.7.0",
+      "ceiling": "1.8.0",
+      "range": "[1.7.0,1.8)",
+      "rawBaseline": "1.7.0-neoforge+mc1.21.1",
+      "reason": "Read-only public recipe API; permit stable 1.7 patch attempts with only the recognized NeoForge/Minecraft suffix."
+    }
   },
   "diegesis-api": {
     "project": "pyljrXOa",
@@ -13,7 +22,16 @@
     "releaseVersion": "1.0.0-beta.21+1.21.1-neoforge",
     "sha256": "495a6a2b10e75dbd880d97997aa247e7914b7c41b3772e49899616cb8d088d22",
     "url": "https://cdn.modrinth.com/data/pyljrXOa/versions/BmVVo8me/diegesis-neoforge-1.21.1-1.0.0-beta.21.jar",
-    "group": "maven.modrinth"
+    "group": "maven.modrinth",
+    "runtime": {
+      "modId": "diegesis",
+      "kind": "exact",
+      "minimum": "1.0.0-beta.21",
+      "ceiling": "",
+      "range": "[1.0.0-beta.21]",
+      "rawBaseline": "1.0.0-beta.21",
+      "reason": "Mandatory held station/state/book beta; no verified compatibility or complete fallback for another beta."
+    }
   },
   "reform": {
     "group": "design.inherent",
@@ -21,6 +39,15 @@
     "versionId": "0.5.0",
     "releaseVersion": "0.5.0",
     "sha256": "156678e22ceaa525457a3e3881831d2396b2a09cd169e6ccc347914f7e864293",
-    "url": "https://github.com/mannie-exe/reform/releases/download/v0.5.0/reform-0.5.0-mc1.21.1-neoforge.jar"
+    "url": "https://github.com/mannie-exe/reform/releases/download/v0.5.0/reform-0.5.0-mc1.21.1-neoforge.jar",
+    "runtime": {
+      "modId": "reform",
+      "kind": "stable",
+      "minimum": "0.5.0",
+      "ceiling": "0.6.0",
+      "range": "[0.5.0,0.6)",
+      "rawBaseline": "0.5.0",
+      "reason": "Public configuration/workflow API in the 0.5 family; newer stable patches are attempts, not qualified runtime tuples."
+    }
   }
 }

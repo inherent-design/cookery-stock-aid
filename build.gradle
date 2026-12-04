@@ -6,6 +6,7 @@ plugins {
 group = 'design.inherent'
 version = mod_version
 base.archivesName = 'cookery-stock-aid'
+def integrationPins = new groovy.json.JsonSlurper().parse(file('gradle/integrations.json'))
 
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(21)
@@ -39,6 +40,14 @@ neoForge {
     runs {
         client { client(); gameDirectory = file('runs/client') }
         server { server(); gameDirectory = file('runs/server'); programArgument '--nogui' }
+        admissionData {
+            data()
+            gameDirectory = file('runs/admission-data')
+            jvmArgument '-Xmx2G'
+            programArguments.addAll '--mod', 'cookery_stock_aid', '--all', '--output',
+                    layout.buildDirectory.dir('admission-data').get().asFile.absolutePath
+            disableIdeRun()
+        }
     }
     mods { cookery_stock_aid { sourceSet(sourceSets.main) } }
 }
@@ -63,6 +72,10 @@ tasks.register('verifyIntegrationArtifacts') {
     doLast {
         def expected = new groovy.json.JsonSlurper().parse(file('gradle/integrations.json'))
         def artifacts = configurations.compileClasspath.resolvedConfiguration.resolvedArtifacts
+        def fml = artifacts.find { it.moduleVersion.id.group == 'net.neoforged.fancymodloader' && it.name == 'loader' }
+        if (fml == null || fml.moduleVersion.id.version != fml_baseline) {
+            throw new GradleException('Resolved FML baseline changed; review its API contract and admission baseline')
+        }
         expected.values().each { pin ->
             def artifact = artifacts.find { it.moduleVersion.id.group == pin.group &&
                     it.name == pin.project && it.moduleVersion.id.version == pin.versionId }
@@ -83,6 +96,13 @@ tasks.register('verifyDependencyRanges', JavaExec) {
     args layout.buildDirectory.file('resources/main/META-INF/neoforge.mods.toml').get().asFile
 }
 tasks.named('check') { dependsOn tasks.named('verifyDependencyRanges') }
+tasks.register('verifyRuntimeAdmission', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('integrationContractClasses'), tasks.named('processResources')
+    classpath = sourceSets.integrationContract.runtimeClasspath
+    mainClass = 'design.inherent.cookery_stock_aid.RuntimeAdmissionChecks'
+}
+tasks.named('check') { dependsOn tasks.named('verifyRuntimeAdmission') }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
@@ -90,10 +110,41 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 tasks.named('processResources', ProcessResources) {
-    def replacements = [version: project.version, neo_version: neo_version]
+    def replacements = [version: project.version, neo_minimum: neo_minimum, fml_minimum: fml_minimum]
+    integrationPins.values().each { pin -> replacements[pin.runtime.modId + '_range'] = pin.runtime.range }
     inputs.properties replacements
     filesMatching('META-INF/neoforge.mods.toml') { expand replacements }
 }
+
+def admissionResources = layout.buildDirectory.dir('generated/admission')
+tasks.register('generateAdmissionContracts') {
+    inputs.file('gradle/integrations.json')
+    inputs.properties([neo_version: neo_version, neo_minimum: neo_minimum, fml_baseline: fml_baseline, fml_minimum: fml_minimum])
+    outputs.dir(admissionResources)
+    doLast {
+        def lines = new TreeMap<String, String>()
+        def contract = { String id, String kind, String baseline, String minimum, String ceiling ->
+            lines[id + '.kind'] = kind
+            lines[id + '.baseline'] = baseline
+            lines[id + '.minimum'] = minimum
+            lines[id + '.ceiling'] = ceiling
+        }
+        contract('minecraft', 'exact', '1.21.1', '1.21.1', '')
+        contract('neoforge', 'stable', neo_version, neo_minimum, '21.2.0')
+        contract('fml', 'stable', fml_baseline, fml_minimum, '5.0.0')
+        integrationPins.values().each { pin ->
+            def r = pin.runtime
+            contract(r.modId, r.kind, r.rawBaseline, r.minimum, r.ceiling)
+        }
+        lines['providers'] = 'minecraft,neoforge,fml,kaleidoscope_cookery,diegesis,reform'
+        def output = admissionResources.get().file('META-INF/stock-aid-dependencies.properties').asFile
+        output.parentFile.mkdirs()
+        output.setText(lines.collect { key, value -> "${key}=${value}\n" }.join(''), 'UTF-8')
+    }
+}
+sourceSets.main.resources.srcDir(admissionResources)
+tasks.named('processResources') { dependsOn tasks.named('generateAdmissionContracts') }
+tasks.named('sourcesJar') { dependsOn tasks.named('generateAdmissionContracts') }
 
 tasks.withType(AbstractArchiveTask).configureEach {
     preserveFileTimestamps = false
