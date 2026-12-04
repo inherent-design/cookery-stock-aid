@@ -27,7 +27,7 @@ public final class CookbookClient {
         bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> {
             var scene = SceneDefinition.builder().camera(CameraRig.HELD).workPlane(4)
                     .inventoryDrawer(InventoryDrawer.DEFAULT)
-                    .node(NodeDefinition.builder(BookStyle.DEFAULT.node()).transform(Transform.at(8, 7, 8).withRotation(-35, 0, 0))
+                    .node(NodeDefinition.builder(BookStyle.DEFAULT.node()).transform(Transform.at(8, 7, 8).withRotation(-35, 0, 0).withScale(1.1f))
                             .collider(new Box(new Vector3f(-8, 0, -5), new Vector3f(8, 1, 5))).build());
             for (int i = 0; i < Cookbook.SLOTS; i++) {
                 // Held camera projects decreasing scene X from left to right; keep persistent indices in reading order.

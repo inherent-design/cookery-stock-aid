@@ -38,6 +38,9 @@ final class NativeCookbookJourney {
             var bookNode = view.node(com.pockyl.diegesis.api.client.book.BookStyle.DEFAULT.node()).orElseThrow();
             report.put("bookRotation", bookNode.definition().transform().rotation().toString());
             require(bookNode.definition().transform().rotation().x() == -35, "Reviewed scene pitches the book toward the camera");
+            var bookScale = bookNode.definition().transform().scale();
+            require(bookScale.x() == 1.1f && bookScale.y() == 1.1f && bookScale.z() == 1.1f, "Entire book node scales uniformly to110%; no font-only change");
+            report.put("bookScale", List.of(bookScale.x(), bookScale.y(), bookScale.z()));
             var points = new ArrayList<List<Float>>();
             for (int i = 0; i < Cookbook.SLOTS; i++) {
                 var point = com.pockyl.diegesis.impl.client.focus.Projector.toScreen(view.node("tray_" + i).orElseThrow().worldPosition());
@@ -51,6 +54,10 @@ final class NativeCookbookJourney {
             }
             for (int i = 1; i < points.size(); i++) require(points.get(i - 1).getFirst() < points.get(i).getFirst(), "Persistent tray indices project left to right: " + i + " before " + (i + 1));
             report.put("trayProjection", points);
+            for (int i = 0; i < Cookbook.SLOTS; i++) {
+                var trayScale = view.node("tray_" + i).orElseThrow().definition().transform().scale();
+                require(trayScale.x() == 1 && trayScale.y() == 1 && trayScale.z() == 1, "Tray node retains its original scale: " + i);
+            }
             net.minecraft.client.Screenshot.grab(java.nio.file.Path.of(System.getProperty("stockaid.reportRoot")).toFile(), "scene-before-transfer.png", mc.getMainRenderTarget(), ignored -> {});
             var p = FocusScreen.slotCenter(1); require(p != null, "Native inventory slot visible");
             click(mc.screen, p[0], p[1]); next("native_inventory_pickup_requested");
