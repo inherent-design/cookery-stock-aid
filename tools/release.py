@@ -94,7 +94,7 @@ def main(tag, repository):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('tag')
-    parser.add_argument('--repository', default='mannie-exe/cookery-stock-aid')
+    parser.add_argument('--repository', default='inherent-design/cookery-stock-aid')
     args = parser.parse_args()
     try:
         main(args.tag, args.repository)

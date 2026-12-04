@@ -8,7 +8,7 @@ Stock-Aid supports normal and flexible wok and stockpot recipes. Browsing does n
 
 ## Install and open the cookbook
 
-Use Minecraft **1.21.1**, **NeoForge**, and **Java 21**. Install Stock-Aid, **Kaleidoscope Cookery**, **Diegesis**, and **re:form** on both the client and server. Download Stock-Aid from [GitHub releases](https://github.com/mannie-exe/cookery-stock-aid/releases), and check the [dependency versions and update policy](docs/integration.md) before changing providers.
+Use Minecraft **1.21.1**, **NeoForge**, and **Java 21**. Install Stock-Aid, **Kaleidoscope Cookery**, **Diegesis**, and **re:form** on both the client and server. Download Stock-Aid from [GitHub releases](https://github.com/inherent-design/cookery-stock-aid/releases), and check the [dependency versions and update policy](docs/integration.md) before changing providers.
 
 The cookbook has no survival crafting recipe. With cheats or operator permission, run this in player chat:
 
@@ -42,7 +42,7 @@ Other Cookery processors, placed workstations, and final item art are outside th
 | Review design decisions, wording, or evidence      | [Design](docs/design.md), [Interface](docs/interface.md), [Verification](docs/verification.md) |
 | Prepare a release                                  | [Publishing](docs/publishing.md)                                                               |
 
-Report reproducible bugs through [GitHub issues](https://github.com/mannie-exe/cookery-stock-aid/issues). Include versions, the source mode, expected and observed behavior, and relevant logs. Report vulnerabilities privately using the [security policy](SECURITY.md).
+Report reproducible bugs through [GitHub issues](https://github.com/inherent-design/cookery-stock-aid/issues). Include versions, the source mode, expected and observed behavior, and relevant logs. Report vulnerabilities privately using the [security policy](SECURITY.md).
 
 ## License
 

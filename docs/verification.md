@@ -1,6 +1,6 @@
 # Verification
 
-The [public release](https://github.com/mannie-exe/cookery-stock-aid/releases/tag/v0.1.0) is built from tagged source `48bde557`. Later excluded observers exercise the same twenty-two production classes; they do not replace or republish the release assets. This guide records completed checks and their limits; documentation edits do not rerun or broaden them. Use [testing](testing.md) to prepare a new check. [Earlier qualification notes](https://github.com/mannie-exe/cookery-stock-aid/blob/1cd0b0951c0a1a5348f69d7b486b6080729780cc/docs/verification.md) retain the candidate history and original failures.
+The [public release](https://github.com/inherent-design/cookery-stock-aid/releases/tag/v0.1.0) is built from tagged source `48bde557`. Later excluded observers exercise the same twenty-two production classes; they do not replace or republish the release assets. This guide records completed checks and their limits; documentation edits do not rerun or broaden them. Use [testing](testing.md) to prepare a new check. [Earlier qualification notes](https://github.com/inherent-design/cookery-stock-aid/blob/1cd0b0951c0a1a5348f69d7b486b6080729780cc/docs/verification.md) retain the candidate history and original failures.
 
 ## Coverage at a glance
 

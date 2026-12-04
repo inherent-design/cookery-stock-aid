@@ -1,14 +1,14 @@
 modLoader="javafml"
 loaderVersion="[${fml_minimum},5)"
 license="Apache-2.0"
-issueTrackerURL="https://github.com/mannie-exe/cookery-stock-aid/issues"
+issueTrackerURL="https://github.com/inherent-design/cookery-stock-aid/issues"
 
 [[mods]]
 modId="cookery_stock_aid"
 version="${version}"
 displayName="Cookery: Stock-Aid"
 authors="inherent.design contributors"
-displayURL="https://github.com/mannie-exe/cookery-stock-aid"
+displayURL="https://github.com/inherent-design/cookery-stock-aid"
 description='''A held Cookery recipe book with a persistent item tray, ingredient-based suggestions, favorites, and client settings. Browsing recipes does not cook or consume ingredients.'''
 
 [[dependencies.cookery_stock_aid]]

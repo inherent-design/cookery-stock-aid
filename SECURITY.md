@@ -2,7 +2,7 @@
 
 ## Report a vulnerability
 
-Use [GitHub's private security reporting](https://github.com/mannie-exe/cookery-stock-aid/security/advisories/new). Do not post credentials, player data, or a working exploit publicly. If private reporting is unavailable, open a minimal issue requesting private contact without the exploit details.
+Use [GitHub's private security reporting](https://github.com/inherent-design/cookery-stock-aid/security/advisories/new). Do not post credentials, player data, or a working exploit publicly. If private reporting is unavailable, open a minimal issue requesting private contact without the exploit details.
 
 Include the exact release or commit, dependency versions, affected client/server side, reproduction, and likely consequence. Maintainers need that identity to review the affected code; a version range alone does not reproduce an installation. If an action may already have moved items or saved a file, inspect its state before retrying.
 
