@@ -46,6 +46,8 @@ Keep generated caches, downloads, reports, and fixtures in ignored build/run dir
 
 The existing GameTest suite includes an observational catalog-cost diagnostic. It indexes actual loaded Cookery recipes, builds a legal 36-slot stock sample from a loaded recipe, and records matching time for limits zero through three. It changes no player inventory and sets no universal timing threshold. Read the profile and host conditions with the measurements; this is neither a client-cache benchmark nor proof of performance for a different pack.
 
+The excluded native `cache` scenario observes the original loaded client cache. For each missing-type limit, it measures a changed refresh, verifies that 64 unchanged refreshes retain the same page/match publication and recipe index, and reads the published pages 1,024 times. It restores the original live limit and checks that book/tray data is unchanged. Use the same owned fixture, fresh report, bounded wrapper, and desktop admission as other native scenarios. Timings include reflective observer overhead; they do not establish frame rate, remote-network cost, a universal budget, or larger-pack performance.
+
 ## Documentation and commits
 
 Follow [Contributing](../CONTRIBUTING.md). Keep current guides independent of personal task stores. Record actual commands and tested revisions in verification, with source/build/native/visual limits. Generate release notes with git-cliff from Conventional Commits rather than maintaining a second hand-written history.
