@@ -20,7 +20,15 @@ The unchanged first product also passes a separate native settings writer/fresh-
 
 Valid edits change the missing limit from one to two, the opening drawer from on to off, and detail text from 100% to 110%. The original editor/draft survives an actual GUI-scale reflow. The native Save and apply action returns `SAVED/APPLIED`; the actual JSON and published owner values match. The open book takes the new missing limit on its next update and retains its open drawer; closing/reopening applies the drawer preference. Server book state remains unchanged. A fresh JVM reads the same saved preferences and observes the closed drawer and missing limit. Both processes exit normally and release matching desktop access before review. Wide, invalid, narrow, and saved screenshots were inspected.
 
-This covers representative changes through the existing owner, not every setting or interaction. Remembered recipe selection, all keyboard/narration paths, all narrow caption/focus cases, failure/conflict recovery, and full pack behavior remain unqualified. No new product artifact or changed runtime bytes were required.
+This covers representative changes through the existing owner, not every setting or interaction. All keyboard/narration paths, all narrow caption/focus cases, failure/conflict recovery, and full pack behavior remain unqualified. No new product artifact or changed runtime bytes were required for that settings-save check.
+
+## Remembered selection correction
+
+An actual native recipe click exposed a product defect in the first candidate: Diegesis retained the clicked recipe under the original book's memory key, but reopening selected the first suggestion. Stock-Aid's automatic fallback took precedence over native restoration. Opening could also precede receipt of the server-issued book UUID.
+
+The corrective source waits for synchronized identity and preferences, preserves one stable memory key per book, and lets the original native selection restore before applying later fallback. Native pointer selection, close, and reopening now restore the clicked recipe when Remember selection is enabled. With the preference disabled, the same journey starts from the first suggestion even though Diegesis still retains the clicked selection. Inspection leaves server book data unchanged. This memory is limited to the current game session; the preference help now states that limit explicitly.
+
+The unchanged full native writer/fresh-reader journey also passes on the correction: the same saved book UUID, five tray eggs, explicit source, and favorite survive a normal save and new JVM. Actual Return all conserves those five eggs; the settings round trip retains the original session. All four final native controls exit normally, their native PIDs are absent, and matching desktop access is released before readback. Original screenshots were inspected. These runs exercise source/class outputs in the owned integrated fixture, not a remote server or an installed corrective JAR. The original failing selection control remains retained. Server transfer logic, recipe matching, and dependency inputs are unchanged.
 
 ## Local bootstrap checks
 

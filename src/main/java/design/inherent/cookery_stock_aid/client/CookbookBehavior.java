@@ -9,23 +9,39 @@ import net.minecraft.world.item.ItemStack;
 /** Delegate the actual book to Diegesis, adding only Stock-Aid's controls and cached recipe publication. */
 final class CookbookBehavior implements StationBehavior {
     private final CookbookSource source;
+    private final Book nativeBook;
     private final StationBehavior book;
+    private boolean opening, opened;
     private final CookbookControls controls;
     private int ticks;
     CookbookBehavior(StationView view) {
-        source = new CookbookSource(view); book = new Book(source).behavior(); controls = new CookbookControls(source);
+        source = new CookbookSource(view); nativeBook = new Book(source); book = nativeBook.behavior(); controls = new CookbookControls(source);
     }
     @Override public void onSceneReady(StationView view) { book.onSceneReady(view); }
     @Override public void onOpen(StationView view) {
-        source.begin(); book.onOpen(view); controls.open(); view.showOverlay(controls);
+        source.begin(); opening = true; opened = false; openWhenReady(view); controls.open(); view.showOverlay(controls);
     }
-    @Override public void onClose(StationView view) { book.onClose(view); controls.onClosed(); }
-    @Override public void tick(StationView view) { if (++ticks % 5 == 0) source.refresh(); }
+    @Override public void onClose(StationView view) { opening = false; if (opened) book.onClose(view); opened = false; controls.onClosed(); }
+    @Override public void tick(StationView view) { if (++ticks % 5 == 0) source.refresh(); openWhenReady(view); }
     @Override public void onStateChanged(StationView view, com.pockyl.diegesis.api.state.StationState.Changes changes) { source.refresh(); book.onStateChanged(view, changes); }
-    @Override public void frame(StationView view, float delta) { book.frame(view, delta); controls.resumeIfReturned(); }
-    @Override public void onEvent(StationView view, SceneEvent event) { book.onEvent(view, event); }
-    @Override public boolean onItemClick(StationView view, String node, ItemStack stack, int button, boolean shift) { return book.onItemClick(view, node, stack, button, shift); }
+    @Override public void frame(StationView view, float delta) { openWhenReady(view); book.frame(view, delta); controls.resumeIfReturned(); }
+    @Override public void onEvent(StationView view, SceneEvent event) {
+        source.restoringSelection(!nativeBook.isOpen());
+        try { book.onEvent(view, event); } finally { source.restoringSelection(false); }
+    }
+    @Override public boolean onItemClick(StationView view, String node, ItemStack stack, int button, boolean shift) {
+        source.restoringSelection(!nativeBook.isOpen());
+        try { return book.onItemClick(view, node, stack, button, shift); } finally { source.restoringSelection(false); }
+    }
     @Override public boolean onScroll(StationView view, String node, double amount) { return book.onScroll(view, node, amount); }
     @Override public boolean onKey(StationView view, int key, int scan, int modifiers) { return (!Book.typing() && controls.key(key, modifiers)) || book.onKey(view, key, scan, modifiers); }
+    private void openWhenReady(StationView view) {
+        if (!opening || !source.readyForBook()) return;
+        // The original native restore must see the server-issued book identity and its own pick memory.
+        // Automatic fallback applies only after restoration, when a previously listed recipe disappears.
+        source.restoringSelection(true);
+        try { book.onOpen(view); opening = false; opened = true; }
+        finally { source.restoringSelection(false); }
+    }
     @Override public boolean onChar(StationView view, char c, int modifiers) { return book.onChar(view, c, modifiers); }
 }

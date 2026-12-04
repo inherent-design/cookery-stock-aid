@@ -9,7 +9,7 @@ version="${version}"
 displayName="Cookery: Stock-Aid"
 authors="inherent.design contributors"
 displayURL="https://github.com/mannie-exe/cookery-stock-aid"
-description='''A held recipe-book project for cooking from available stock. This development baseline does not yet register a book or change recipes.'''
+description='''A held Cookery recipe book with a persistent ingredient tray, stock-based suggestions, favorites, and client preferences. Inspecting recipes does not cook or consume ingredients.'''
 
 [[dependencies.cookery_stock_aid]]
 modId="minecraft"

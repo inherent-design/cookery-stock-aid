@@ -33,7 +33,7 @@ public final class CookbookPreferences {
     private static final FormPresentation PRESENTATION = FormPresentation.EMPTY.withFieldText(List.of(
             text("missing_types", "Default missing ingredient limit", "Zero shows ready stock only. Near matches use some selected stock and may be short this many ingredient types; quantities, vessels, and soup bases stay distinct."),
             text("inventory_open", "Open inventory drawer", "Expand the player inventory drawer when opening the cookbook."),
-            text("remember_recipe", "Remember selected recipe", "Keep the last inspected recipe in this book's client presentation memory. Favorites remain on the book regardless."),
+            text("remember_recipe", "Remember selected recipe", "Restore the selected recipe when reopening this book during the current game session. Favorites are saved on the book and survive restarts."),
             text("detail_text_size", "Recipe detail text size", "Scale the recipe details from 90% to 120%. The native book also supports its own placement and size controls.")));
     private static ClientFileSettings<Values> settings;
     private static ClientEditingWorkflow childWorkflow;

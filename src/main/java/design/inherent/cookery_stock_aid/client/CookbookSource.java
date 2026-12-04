@@ -45,10 +45,13 @@ final class CookbookSource implements BookSource {
     private boolean previousFavorites;
     private CookbookPreferences.Values previousPreferences;
     private Boolean rememberAtOpen;
+    private boolean restoringSelection = true;
     private record Requirement(Ingredient ingredient, int required, int missing) {}
 
     CookbookSource(StationView view) { this.view = view; }
-    void begin() { rememberAtOpen = null; refresh(); }
+    void begin() { rememberAtOpen = null; restoringSelection = true; refresh(); }
+    boolean readyForBook() { return settingsReady() && view.state().data().hasUUID("book_id") && !pages.isEmpty(); }
+    void restoringSelection(boolean restoring) { restoringSelection = restoring; }
 
     void refresh() {
         var mc = Minecraft.getInstance(); if (mc.player == null) { pages = List.of(); return; }
@@ -120,6 +123,7 @@ final class CookbookSource implements BookSource {
     }
     @Override public List<BookPage> pages(StationView ignored) { return pages; }
     @Override public Object current(StationView ignored) {
+        if (restoringSelection) return Boolean.TRUE.equals(rememberAtOpen) || pages.isEmpty() ? null : pages.getFirst().key();
         if (pages.stream().anyMatch(page -> page.key().toString().equals(displayed))) return displayed;
         return pages.isEmpty() ? null : pages.getFirst().key();
     }
@@ -131,7 +135,7 @@ final class CookbookSource implements BookSource {
     @Override public String memory() {
         CompoundTag data = view.state().data();
         String book = data.hasUUID("book_id") ? data.getUUID("book_id").toString() : session;
-        return "cookery_stock_aid:" + book + (Boolean.TRUE.equals(rememberAtOpen) ? "" : ":" + session);
+        return "cookery_stock_aid:" + book;
     }
     @Override public BookPageDrawer drawer(BookPage page) { return (canvas, current) -> draw(canvas, current); }
 

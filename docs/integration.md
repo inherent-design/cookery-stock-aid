@@ -70,4 +70,4 @@ No runtime compatibility matrix beyond this target is promised. A future Fabric 
 
 ## Current maintenance context
 
-`0.1.0-dev.1` was a repository/bootstrap, not a prior stable gameplay release. The retained `0.1.0-dev.2` snapshot adopted the admission policy without gameplay. Current unreleased `0.1.0-dev.3` source adds the held cookbook and reviewed re:form candidate; Cookery and Diegesis remain unchanged. See [verification](verification.md) for actual outcomes and native limits; no publication or personal rollout is selected.
+The first development snapshot was a repository/bootstrap, not a prior stable gameplay release. A later retained snapshot adopted the admission policy without gameplay. Current unreleased source implements the held cookbook with the reviewed re:form candidate; Cookery and Diegesis inputs remain unchanged. See [verification](verification.md) for actual outcomes and native limits; no publication or personal rollout is selected.
