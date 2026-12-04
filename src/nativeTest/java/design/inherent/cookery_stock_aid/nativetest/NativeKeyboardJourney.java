@@ -29,24 +29,26 @@ final class NativeKeyboardJourney {
             require(buttons().stream().noneMatch(Button::isFocused), "New book starts without an overlay action focused");
             press(GLFW.GLFW_KEY_TAB, GLFW.GLFW_MOD_SHIFT);
             report.put("initialReverseFocus", focused());
-            require(focused().equals("Settings"), "Initial Shift+Tab must focus the final Settings action, got " + focused());
+            require(focused().equals("Actions"), "Initial Shift+Tab must focus the final Actions menu, got " + focused());
             next("initial_reverse_tab_reaches_final_action");
         } else if (phase == 1) {
+            press(GLFW.GLFW_KEY_ENTER, 0); press(GLFW.GLFW_KEY_TAB, 0); press(GLFW.GLFW_KEY_TAB, 0);
+            require(focused().equals("Settings"), "Original Settings action is reachable through its menu");
             press(GLFW.GLFW_KEY_ENTER, 0); next("native_enter_settings");
         } else if (phase == 2) {
             require(mc.screen != null && mc.screen.getClass().getName().startsWith("design.inherent.reform."), "Enter opens the actual shared settings workflow");
             mc.screen.onClose(); next("original_settings_close_returns_to_book");
         } else if (phase == 3) {
             if (!DiegesisClient.isStationScreen(mc.screen)) return false;
-            require(focused().equals("Settings"), "Child return retains the original Settings focus");
+            require(focused().equals("Actions"), "Child return retains the original Actions trigger focus");
             press(GLFW.GLFW_KEY_TAB, 0);
-            require(focused().equals("Auto: tray + inventory"), "Forward Tab wraps from final to first action");
+            require(focused().equals("Filters"), "Forward Tab wraps from final to first action");
             press(GLFW.GLFW_KEY_TAB, GLFW.GLFW_MOD_SHIFT);
-            require(focused().equals("Settings"), "Reverse Tab wraps back to final action");
+            require(focused().equals("Actions"), "Reverse Tab wraps back to final action");
             mc.options.guiScale().set(originalScale == 3 ? 4 : 3); mc.resizeDisplay();
             next("forward_reverse_wrap_and_actual_gui_reflow");
         } else if (phase == 4) {
-            require(focused().equals("Settings"), "Actual reflow retains the action focus");
+            require(focused().equals("Actions"), "Actual reflow retains the action focus");
             int width = mc.getWindow().getGuiScaledWidth(), height = mc.getWindow().getGuiScaledHeight();
             var controls = buttons();
             for (var b : controls) require(b.getX() >= 0 && b.getY() >= 0 && b.getX() + b.getWidth() <= width && b.getY() + b.getHeight() <= height, "Native action remains inside the resized viewport: " + b.getMessage().getString());

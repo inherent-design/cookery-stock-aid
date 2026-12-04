@@ -170,6 +170,11 @@ tasks.named('processResources', ProcessResources) {
     filesMatching('META-INF/neoforge.mods.toml') { expand replacements }
 }
 
+tasks.named('processNativeTestResources', ProcessResources) {
+    inputs.property('version', project.version)
+    filesMatching('META-INF/neoforge.mods.toml') { expand version: project.version }
+}
+
 def admissionResources = layout.buildDirectory.dir('generated/admission')
 tasks.register('generateAdmissionContracts') {
     inputs.file('gradle/integrations.json')

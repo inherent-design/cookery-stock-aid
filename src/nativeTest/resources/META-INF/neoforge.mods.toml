@@ -8,6 +8,6 @@ displayName="Stock-Aid native checks (development only)"
 [[dependencies.cookery_stock_aid_tests]]
 modId="cookery_stock_aid"
 type="required"
-versionRange="[0.1.0-dev.7]"
+versionRange="[${version}]"
 ordering="AFTER"
 side="BOTH"
