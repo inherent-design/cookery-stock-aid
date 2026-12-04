@@ -1,19 +1,31 @@
 # Interface writing and interaction
 
-Use familiar words, sentence case, and short action names that describe their effects. Use **Auto**, **Tray only**, **Tray + inventory**, **Favorite recipe**, **Remove favorite**, and **Return all to inventory** consistently. Explain whether clearing returns real items; do not imply deletion or execute an unspecified destructive action. [Design](design.md) owns the accepted menu grouping and defaults.
+Name actions for their observable effects and use sentence case. The [player guide](usage.md) owns control names, settings, and operation instructions; this guide owns the rules for changing them.
 
-Keep inspecting a recipe, selecting ingredients, saving a favorite, transferring items, and cooking distinct. A suggested recipe is not a completed dish. Show source mode and missing requirements in text, not color alone. Keep stable recipe IDs and diagnostic codes separate from editable labels; expose technical detail when useful for recovery.
+## Distinguish actions and state
 
-Provide keyboard alternatives to dragging, visible focus, readable scaling, and useful narration. Preserve the current recipe, draft input, and keyboard focus when a validation error occurs. Keep actionable feedback near its control and available after a transient notification disappears.
+Inspecting a recipe, favoriting it, moving items, editing preferences, saving, applying, and cooking are different operations. A suggestion is not a cooked dish. The favorites collection is distinct from adding or removing the selected favorite. Return all to inventory moves real items and must not resemble Undo or deletion.
 
-Report the outcome and affected item or recipe first. Explain the cause and a safe next action. Preserve partial results and uncertainty: if a transfer may have succeeded, inspect the tray and inventory before offering a retry. Cancellation does not imply rollback.
+Keep Auto, Tray only, and Tray + inventory consistent across controls, summaries, help, and diagnostics. Show the selected source and missing-type limit in text. Distinguish an empty source from unavailable preferences, a stale action, and an unavailable recipe. Preserve serialized IDs and diagnostic codes when changing prose.
 
-Derive UI, logs, and structured reports from the same facts. Keep progress off JSON stdout. Do not replace unavailable, empty, stale, and failed results with one generic success or backend phrase such as “no qualified value details.”
+Client settings use the original re:form draft and results. Defaults, Revert, Save, Apply, and Retry must describe their actual starting values or effects. Do not imply that editing a field saves it, that saved presentation has already appeared, or that client preferences grant server authority.
+
+## Keep recovery available
+
+Lead feedback with the outcome and affected target, then give the useful cause and an available next step. Keep actionable errors near their controls after a notification disappears. Preserve invalid input, drafts, selection, and focus. If a transfer or write may have succeeded, ask the reader to inspect its state before retrying; cancellation alone does not establish rollback.
+
+Use structured owner/action results instead of parsing translated captions. Opening Details must not repeat an operation. Do not replace missing, empty, invalid, unavailable, stale, or uncertain state with a generic success or a phrase such as “no qualified value details.”
+
+## Support input and reflow
+
+Keep labels, help, and status with their controls as content wraps or stacks. Preserve action identity and focus across resizing or caption changes. Provide keyboard alternatives where the host API supports them and useful narration text alongside icons or color. Distinguish an intended accessibility rule from what has actually been checked in [verification](verification.md#interface-and-input).
+
+Filters owns its input layer: outside clicks dismiss it without activating the book beneath, and Escape dismisses it before reaching the book. Tooltips draw after the active layer; covered toolbar tooltips must not appear through Filters.
 
 ## Icons and fallback
 
-The shared icon vocabulary is a presentation enhancement. Reuse a suitable existing symbol when its meaning matches; otherwise omit the optional glyph or leave its reserved slot empty while keeping the visible action/state label, focus, tooltip, and narration usable. Do not create a blank unlabeled button, repurpose a misleading symbol, or introduce a private icon library to bridge the wait. The four selected icon-only actions (Details, Read recipe, Return all to inventory, and Settings) retain their full names in tooltips and keyboard narration. Other toolbar controls keep visible labels. An icon's absence must not disable a working action or hide a requirement. Preserve disabled and selected states in text as well as presentation.
+Reuse a suitable symbol only when its meaning matches. Otherwise omit the optional glyph or retain an empty reserved area without losing the control's name, focus, tooltip, or narration. An absent icon must not disable an otherwise working action. Do not introduce a blank unlabeled control or a private icon system to bridge an asset wait.
 
-Keep the favorites collection distinct from adding or removing the selected recipe's favorite. Return all to inventory moves real items and must not resemble an Undo command. Source icons may supplement Auto and its effective source, but cannot replace the words or the missing-type count. Filters, recipe details, narration, and Settings need consistent action meanings across sizes; the reviewed 12×12 artwork ships in Stock-Aid’s resource namespace with its original license, notice, and provenance. Native button labels retain their full narration text. Icons use the native foreground tint, including disabled contrast, and keep their pixel dimensions; labeled controls retain their text. Auto has no dedicated glyph; there is no Actions menu or toolbar tilt control. Tooltips render after the active layer, and an open Filters panel suppresses toolbar tooltips. This asset-only integration does not change the re:form dependency.
+The four icon-only actions retain their full text in tooltips and narration; other toolbar actions retain visible labels. Keep selected and disabled states understandable. Source icons supplement source text rather than replacing it. The reviewed 12×12 artwork uses the foreground tint and keeps its pixel dimensions; [asset provenance](architecture.md#assets) owns the license and source references.
 
-Vessel and soup-base icons show actual Cookery/Minecraft items, not generic setting-status symbols. Keep requirement names, quantities, and availability alongside them. Preserve the registered ID as text when a base has no usable display item; icons alone cannot establish that a cooking station is ready. See [integration](integration.md) for the display API and [verification](verification.md) for the checked scope.
+Vessel and soup-base icons show actual item displays with names, quantities, and availability. Retain a base's registered ID when no usable display exists. An icon describes a requirement, not verified station contents. Preserve the existing presentation system instead of importing another project's footer or sidebar pattern.

@@ -1,17 +1,21 @@
 # Contributing
 
-Read [development](docs/development.md), then the guide that owns the affected behavior. Discuss changes to recipe matching, ingredient ownership, or the book interaction before implementing a competing design. Small corrections can go directly to a pull request.
+Start with [development](docs/development.md), then read the guide that owns your change. Discuss changes to recipe semantics, item ownership, storage, or access modes before implementing a competing design. Small corrections can go directly to a pull request.
 
-Use Java 21 and the checked-in Gradle Wrapper. Run `./gradlew --no-daemon check build`, `mise run check:docs`, `mise run check:ci`, and `python3 -m unittest discover -s tools/tests -v`. Dependency or delivery changes also need their corresponding security or release-tool checks. A build is not evidence of working native item interaction.
+## Make a focused change
 
-Keep changes focused and preserve unrelated work. Use Conventional Commits, such as `feat(book): add source selection` or `docs: explain recipe matching`. Explain the changed behavior, actual checks, and remaining limits in the pull request. Do not commit dependency JARs, credentials, personal instances, worlds, or upstream material without reviewed permission and attribution.
+Preserve unrelated work, serialized IDs, diagnostic codes, licenses, and useful evidence. Keep server item authority, client presentation, and the original settings owner distinct. [Architecture](docs/architecture.md) and [developer reference](docs/developer-api.md) define those boundaries; [interface](docs/interface.md) defines writing and interaction rules.
 
-Give each fact one owner. README is the player entry point; design records selected and unresolved behavior; architecture owns authority and lifecycle; integration owns dependency policy; development owns commands; verification records checks; publishing owns delivery. Link rather than repeating contracts or version numbers across guides. Keep Markdown prose unwrapped.
+Use Conventional Commits, for example `fix(book): preserve selection on reopen` or `docs: explain source modes`. Explain the problem, resulting behavior, actual checks, and remaining limits in the pull request. Do not commit credentials, dependency binaries, personal saves/instances, or upstream material without reviewed permission and attribution.
 
-Name actions for their effects and keep feedback near the affected control. Preserve drafts and partial results on failure. See [interface](docs/interface.md).
+## Verify the affected boundary
 
-Shared icon work is not a reason to freeze unrelated fixes or qualification. Follow the interface guide's existing-icon/text fallback, and change a provider pin only for an actual reviewed need. Documentation-only reconciliation does not require rebuilding or replacing a frozen gameplay candidate.
+Run the [build and local checks](docs/development.md#build-from-source) relevant to the change. Behavior changes need representative positive and refusal/failure cases through their real owner; a build or screenshot alone does not establish item conservation or persistence. Keep a failed observer result separate from a product defect and retain the original evidence when correcting a fixture.
 
-Contributions are submitted under Apache-2.0. Keep provenance and notices for permitted third-party material; this license does not grant rights to upstream artwork. Report vulnerabilities through [security](SECURITY.md), not a public issue containing an exploit or secret.
+For documentation-only work, check source claims, examples, formatting, local links/anchors, navigation, and the final diff. Do not rebuild or replace a frozen product for prose changes. Dependency changes follow [integration](docs/integration.md#update-a-dependency); release work follows [publishing](docs/publishing.md). Neither a contribution nor a passing check authorizes publication or live-instance changes.
 
-For dependency maintenance, follow [integration](docs/integration.md): preserve exact build/test inputs while reviewing bounded compatible runtime attempts separately. Update metadata, generated contracts, qualifier/failure checks, and guidance together. Keep required providers mandatory, explicit opt-outs authoritative where they actually exist, and version matches distinct from verified artifacts. Include the relevant refusal/unknown/suffix cases and real changed-consumer evidence; do not repeat unrelated matrices or force an unpublished API. Never hide a persistence/authority break under a patch label.
+## Keep documentation maintainable
+
+Give each fact one owner: README introduces the mod, usage explains player tasks/settings, design records decisions, architecture/API reference define contracts, integration owns dependency policy, development/testing own procedures, verification owns results, and publishing owns delivery. Link to those owners instead of copying a second specification. Keep Markdown prose unwrapped and headings in sentence case.
+
+Contributions are submitted under Apache-2.0. Preserve provenance and notices for permitted third-party material; this license does not grant rights to upstream assets. Report vulnerabilities using [Security](SECURITY.md), without posting an exploit or secret publicly.

@@ -1,11 +1,19 @@
 # Security
 
-Report suspected vulnerabilities privately through [GitHub security advisories](https://github.com/mannie-exe/cookery-stock-aid/security/advisories/new). Do not post credentials, player data, or a working exploit publicly. If private reporting is unavailable, open a minimal issue asking for a private contact without disclosing the exploit.
+## Report a vulnerability
 
-Include the mod and dependency versions, affected side, reproduction, and likely consequence. Do not retry an operation that may already have moved items without first inspecting its state.
+Use [GitHub's private security reporting](https://github.com/mannie-exe/cookery-stock-aid/security/advisories/new). Do not post credentials, player data, or a working exploit publicly. If private reporting is unavailable, open a minimal issue requesting private contact without the exploit details.
 
-There is no supported gameplay release yet. Maintainers review reports against current main and explicitly supported releases when available.
+Include the exact release or commit, dependency versions, affected client/server side, reproduction, and likely consequence. Maintainers need that identity to review the affected code; a version range alone does not reproduce an installation. If an action may already have moved items or saved a file, inspect its state before retrying.
 
-CI scans resolved runtime/API-contract dependency inventories and source secrets with Trivy. New HIGH/CRITICAL findings, changed affected versions, expired reviews, and source secrets block checks. The exact provided-runtime findings in `security-policy.json` remain visible and unresolved; their classification does not establish safety or lack of exploitability. No Trivy suppressions are used. Build-plugin supply-chain review remains separate from the runtime inventory.
+## Understand the trust boundary
 
-The initial scan found 12 advisories in Minecraft/NeoForge's supplied Guava, Netty, LZ4, and Plexus Utils. The actual runtime graph puts Guava/Netty/LZ4 behind Minecraft's strict constraints and Plexus behind NeoForge's FML loader and Maven Artifact. Stock-Aid neither bundles nor substitutes these libraries. Each finding is bound to its exact package/version and review expiry. Review upstream remediation and actual exposure before changing those platform libraries; do not treat an untested substitution as a fix. The baseline adds no network or item-transfer implementation, but that does not resolve inherited runtime risk.
+Stock-Aid adds server command logic over Diegesis's transport and state lifecycle; client suggestions and preferences do not authorize item mutation. Report failures involving ownership, stale requests, item conservation, source validation, or dependency admission. [Architecture](docs/architecture.md) describes these boundaries, and [integration](docs/integration.md) describes startup refusal and recovery.
+
+## Review dependency findings
+
+CI scans resolved runtime/API-contract inventories and source secrets with Trivy. Empty/incomplete inventories, unreviewed HIGH/CRITICAL findings, changed affected versions, expired reviews, and source secrets fail the configured gates. Build-plugin supply-chain review is separate from that runtime inventory.
+
+The exact [provided-runtime policy](security-policy.json) classifies specific unresolved findings by ID, package, version, owner, and expiry. They remain visible; classification is neither a suppression nor proof of safety. Stock-Aid does not bundle or substitute Minecraft/NeoForge's platform libraries. Review exposure and upstream remediation before changing those libraries rather than treating an untested replacement as a fix.
+
+[Verification](docs/verification.md#checked-build-and-delivery) records the release's actual scan outcome and limits. A passing policy check is not a zero-vulnerability claim or a promise that every future dependency build has been reviewed.

@@ -1,0 +1,80 @@
+# Developer reference
+
+This is an implementation reference for contributors, not a stable external modding SDK. Stock-Aid distributes a mod JAR and a source JAR; it does not publish a separately versioned API artifact. Names below refer to `design.inherent.cookery_stock_aid` unless a package is shown. [Architecture](architecture.md) defines who may read and write state.
+
+## Read and match recipes
+
+| Entry point                                                    | Inputs                                                     | Result, effects, and failure                                                                                                                                                                           |
+| -------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `RecipeCatalog.isCookery(Recipe<?>)`                           | A non-null recipe.                                         | True for `PotRecipe`, `FlexPotRecipe`, `StockpotRecipe`, or `FlexStockpotRecipe`.                                                                                                                      |
+| `RecipeCatalog.read(RecipeManager, HolderLookup.Provider)`     | Loaded recipe manager and matching registry lookup.        | Recipe-ID-sorted list of supported entries. Throws `IllegalStateException` if a recipe exceeds nine nonempty positions. Reads recipes without cooking or moving items.                                 |
+| `RecipeCatalog.match(Entry, List<ItemStack>)`                  | One entry and available stock.                             | A match with shortages and vessel availability. Does not mutate the supplied stacks.                                                                                                                   |
+| `RecipeCatalog.suggestions(List<Entry>, List<ItemStack>, int)` | Entries, stock, and a missing-type limit from 0 through 9. | Eligible matches sorted by stock readiness, missing types, result name, and recipe ID. Throws `IllegalArgumentException` outside that range. The player control deliberately exposes only 0 through 3. |
+
+Use these with initialized game registries and a consistent stock snapshot on the owning game thread. Do not read a changing live inventory concurrently, run recipe enumeration during drawing, or treat a match as permission to transfer items.
+
+`Entry` contains `id`, `station`, `flexible`, `ingredients`, `vessel`, nullable `soupBase`, `result`, and position `groups`. Its constructor copies the ingredient list, result stack, and groups array; result/groups accessors return copies. Ingredient predicates come from the loaded recipe rather than a flattened list of item names.
+
+`Match` contains `recipe` (the entry), `missingTypes`, `matchedUnits`, a copied `missingByPosition` array, and `vesselAvailable`. Each position shortage is 0 or 1; repeated positions are grouped when presenting type and quantity deficits. `stockReady()` requires zero missing types and an available or unnecessary vessel. `eligible(limit)` accepts ready stock, or a positive limit with some matched ingredient units and no more than that many short types. Soup-base/station readiness is not part of this boolean.
+
+Flex allocation deduplicates stock by item identity, retaining component alternatives for predicate testing. Normal allocation uses actual counts. A vessel is available only if one matching unit can be reserved without increasing short types or reducing matched ingredient units.
+
+### Minimal inspection example
+
+This complete helper belongs inside an initialized Stock-Aid development classpath. Call it on the server thread with a live `ServerLevel` and an inventory snapshot. It returns suggestions and has no inventory or cooking effect:
+
+```java
+import design.inherent.cookery_stock_aid.RecipeCatalog;
+import java.util.List;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
+
+public final class InspectCookeryRecipes {
+    public static List<RecipeCatalog.Match> fromStock(
+            ServerLevel level, List<ItemStack> stockSnapshot) {
+        List<RecipeCatalog.Entry> entries = RecipeCatalog.read(
+                level.getRecipeManager(), level.registryAccess());
+        return RecipeCatalog.suggestions(entries, stockSnapshot, 1);
+    }
+}
+```
+
+Save it as `InspectCookeryRecipes.java` when compiling it. This is an internal usage example, not an additional runtime feature or a promise that another installed mod can link against this API unchanged.
+
+## Allocate ingredient units
+
+`IngredientAllocation.allocate(int[] group, int[] counts, boolean[][] accepts)` works without Minecraft objects. `group[p]` identifies the requirement group for recipe position `p`; `counts[s]` is the nonnegative quantity in stock bucket `s`; `accepts[p][s]` says whether that bucket can satisfy that position.
+
+There may be at most nine positions. Group IDs must be from zero through position-count minus one; the predicate matrix must have one row per position and one column per stock bucket. Invalid dimensions, groups, or negative counts throw `IllegalArgumentException`. Supply non-null arrays. The inputs are not modified.
+
+`Result.stockForPosition()` maps each position to a stock-bucket index or `-1` when unmatched. `missingTypes` counts groups with any unmatched position; `matchedUnits` counts matched positions. The allocator prioritizes complete groups and then matched units, never reusing one stock unit. The result constructor and accessor copy the assignment array.
+
+## Book state and server actions
+
+`Cookbook.ID` is `cookery_stock_aid:cookbook`; `Cookbook.SLOTS` is nine. `Cookbook.slot(index)` identifies a slot in the `tray` group; valid tray indices are 0 through 8. `Cookbook.station()` is available after registration and otherwise throws `IllegalStateException`. Diegesis owns the active station and persistence; do not bypass that writer by saving another held-stack copy.
+
+| Station data key    | Meaning                                                                                                                     |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `book_id`           | Server-issued UUID, created on first open when absent.                                                                      |
+| `source`            | `auto`, `tray`, or `all`. Missing or unrecognized values normalize to Auto on open; valid older manual values are retained. |
+| `favorites`         | List of recipe-ID strings, with at most 512 read/retained through ordinary actions.                                         |
+| `revision`          | Long revision incremented for tray changes and accepted source/favorite/return mutations.                                   |
+| `result`, `message` | Latest action code and readable feedback; cleared by a later accepted mutation before any new result is stored.             |
+
+Custom actions use the original Diegesis transport. Before handling one, `CookbookLogic` requires server-side execution, the same level, an active user, the expected held book, and the identical held stack. Failed context checks return without mutation. Every request must carry the current long `revision`; missing or stale revisions produce `stale` instead of executing the action.
+
+| Action ID                                  | Additional input | Effect or refusal                                                                                                                                                                                |
+| ------------------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `source_auto`, `source_tray`, `source_all` | None.            | Persist that mode and increment the revision.                                                                                                                                                    |
+| `favorite`                                 | `recipe` string. | Toggle an existing favorite. Adding requires a valid loaded supported recipe; references longer than 256 characters or invalid IDs are refused. An unavailable existing favorite can be removed. |
+| `return_all`                               | None.            | Plan a complete transfer into ordinary slots 0 through 35, preserving a main-hand held slot. If it cannot all fit, keep the tray intact. Accepted return clears all tray slots.                  |
+
+Codes are `stale`, `invalid_recipe`, `missing_recipe`, `favorites_full`, `inventory_full`, `returned`, and `unknown_action`. Keep them stable when editing human copy. Refusal feedback can update result/message without incrementing the mutation revision; clients must not mistake that for authorization to replay a successful operation.
+
+## Client publication and preferences
+
+`client.CookbookSource` is package-private. It caches the recipe index and current stock/data snapshot, uses the declared source mode, and publishes pages/matches on relevant changes. Book memory waits for synchronized identity; selection is client-session presentation, not persistent favorite state.
+
+`client.CookbookPreferences.Values` has five components: `missingTypes`, `inventoryOpen`, `rememberRecipe`, `detailTextSize`, and `bookTilt`. Domains, defaults, serialization keys, and application timing belong in the [settings reference](usage.md#change-client-settings). `current()` returns an empty `Optional` before registration or when no effective value is available; callers must not silently substitute defaults for unavailable preferences. `screen(Screen parent)` opens the shared workflow for the registered owner and retains the parent return route; it requires normal client registration and the client thread.
+
+`RuntimeAdmission` is package-private even though some nested types/methods are public. Its internal decisions are `BASELINE_VERSION`, `COMPATIBLE_ATTEMPT`, or `REFUSED`; an admitted version does not establish binary or gameplay compatibility. [Integration](integration.md) owns its generated input and provider contract. Do not infer a public dependency-selection API from the probe source set.

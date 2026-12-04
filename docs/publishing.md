@@ -1,29 +1,37 @@
-# Publishing
+# Prepare and publish a release
 
-Public releases promote checked artifacts; local candidate handoffs and playtests remain separate from publication. The initial release supplies a held, command-given cookbook for the selected NeoForge target. Current gameplay limits are owned by [design](design.md) and actual coverage by [verification](verification.md).
+This guide describes the delivery contract; following it requires separate publication authority. A local handoff, source integration, installation, playtest, upload, and public release are distinct outcomes. Do not change running instances as part of promotion.
 
-## Dependency inputs
+## Prepare the source
 
-The current source builds against public provider artifacts, scoped repositories, and exact manifest digests. Hosted checks and the standalone security workflow use the same public resolution path, with no staged private input. Historical private candidates and their qualification remain retained evidence, not installation instructions. If a future development branch selects a private API, qualify its trusted input provisioning before expecting hosted checks or promotion to pass.
+Choose a unique version in `gradle.properties` before emitting changed product bytes. Use a compatible maintenance version for compatible changes; do not disguise an API, format, or authority break as a patch. Preserve preceding artifacts and their source identities.
 
-## Checked-artifact promotion
+Reconcile [usage](usage.md), compatibility metadata/guard, [verification](verification.md), and the actual changed-consumer checks. Record the tested dependency set, admitted families/qualifiers, known exclusions, and failure recovery. An admission range is not evidence that all its versions work.
 
-The `Check` workflow builds the one native target on three operating systems and runs documentation, tooling, and security gates. Each runner retains the product and source JARs. A release tag must match `mod_version` and an exact commit with a successful **main push** Check run.
+The current source resolves public provider artifacts through scoped repositories and exact digests. A future private input must satisfy [reviewed provisioning](development.md#private-provider-inputs) and hosted access before expecting release checks to work. Historical private artifacts are evidence, not public install instructions.
 
-Before tagging, set a release version, update the current status and verification, push main, and wait for all required jobs. Inspect the compiled metadata and intended dependency ranges. Confirm the selected gameplay/native acceptance and recorded playtest decisions; bootstrap checks do not establish those outcomes.
+## Obtain checked artifacts
 
-The tag workflow runs `tools/release.py`. It selects that successful main run, refuses missing or expired artifacts, downloads the three named bundles, and requires every runner's product/source bytes to match. It does not rebuild at release time. It generates notes with git-cliff, writes a SHA-256 manifest, and creates a **draft** GitHub release containing only those checked files.
+The [Check workflow](../.github/workflows/build.yml) runs build/package and tooling checks on Linux, Windows, and macOS, plus documentation and configured security gates. Each runner retains a product and source JAR. Push only when authorized, then wait for a successful **main push** run for the exact intended commit; a pull-request or manual success is not the promotion source.
 
-Only stable `vX.Y.Z` tags can be promoted by this procedure. Existing releases are refused, including drafts, so an uncertain upload must be inspected rather than retried automatically. Never overwrite a public version with different bytes. Prerelease publication needs a separately reviewed procedure.
+Set an annotated stable `vX.Y.Z` tag that matches `mod_version` and that exact commit. The tag syntax here is a placeholder: replace X, Y, and Z with the selected numeric version. Creating or pushing a tag is a separate authorized action, not a check to run during editing.
 
-## Final inspection
+## Promote to a draft
 
-Inspect the draft's source commit, game/loader, required dependencies, contents, hashes, notes, and status. Publish manually only when the intended release is ready. Verify anonymous downloads against the checked files afterward. A successful upload is not proof that a release is public or downloadable.
+The [tag workflow](../.github/workflows/release.yml) invokes `tools/release.py`. Inspect its supported arguments without creating a release:
 
-Permissions are read-only for checks and artifact selection; only the release job receives contents-write. Pull-request builds cannot publish. Renovate updates are reviewed rather than merged automatically. Security scans produce retained reports and must not silently suppress inherited findings.
+```sh
+python3 tools/release.py --help
+```
 
-## Dependency maintenance releases
+The helper requires the checked-out commit, tag, and version to agree. It selects the successful exact-source main run, refuses missing/duplicated/expired runner bundles, and requires their product/source membership and bytes to match. It does not rebuild. It creates git-cliff notes, SHA256SUMS, and one draft containing those checked assets.
 
-Keep exact checked artifact identities and runtime attempt policy separate in release notes. Name the tested tuple, admitted family/qualifiers, actual changed-consumer scope, narrower exceptions, and actionable incompatibility recovery. A forward admission decision is not proof that all future patches work. Preserve mandatory providers and provider-first delivery only when a new API is actually required; no unreleased re:form update is required by this policy.
+Only stable tags are supported by this procedure. Prerelease publication needs a separately reviewed route. If `build/release` or a release already exists, including a draft, inspect that attempt; do not remove it or rerun merely because an upload result was uncertain. Never overwrite a public coordinate with different bytes.
 
-Reserve a unique version before emitting new product bytes. Use a compatible maintenance version for compatible changes, without relabelling API, format, or authority breakage as a patch. Do not rewrite a released artifact, force a pack update, or install/restart a personal instance. Coarse metadata, qualifier guards, packaged contracts, tests, and guidance must agree before promotion.
+## Inspect and publish
+
+Before publishing, inspect the draft's exact source, game/loader, required dependencies, asset membership, hashes, notes, and status. Confirm gameplay acceptance separately from packaging, and keep partial or uncertain outcomes visible. Use the release's actual identity when reconciling an uncertain operation; do not create a competing draft.
+
+Publish only with authority and then verify anonymous metadata/downloads against the retained checked bytes. Upload success does not prove public availability. Keep the public handoff's URLs, digests, tested scope, and rollback/stop boundaries; installation and any later rollout remain separate decisions.
+
+Checks use read-only permissions. Only the promotion job receives contents-write; pull-request builds cannot publish through it. Renovate changes remain reviewed rather than automatically merged. Security reports retain unresolved findings under the [security policy](../SECURITY.md), not blanket suppressions.

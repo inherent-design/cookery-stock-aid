@@ -1,0 +1,75 @@
+# Test Stock-Aid
+
+Use [development](development.md#build-from-source) for ordinary build checks and [verification](verification.md) for observed coverage. This guide owns the specialized procedures. Test sources and the `cookery_stock_aid_tests` mod are excluded from distributed JARs.
+
+## Choose a check
+
+| Task                                              | Purpose                                                          | Boundary                                                                  |
+| ------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `verifyDependencyRanges`                          | Coarse metadata behavior through Maven's parser.                 | Synthetic versions, not new binary compatibility.                         |
+| `verifyRuntimeAdmission`                          | Provider-specific acceptance and refusal.                        | Metadata decisions, not installed-byte or gameplay proof.                 |
+| `compileIntegrationContractJava`                  | Compile the provider API seam.                                   | Does not open a screen or exercise an effect.                             |
+| `runAdmissionData`                                | Load the selected tuple through the data entry point.            | Startup only; generated data goes to `build/admission-data`.              |
+| `runGameTestServer`                               | Exercise real server logic using fake/embedded test connections. | Not graphical input or real networking.                                   |
+| `runNativeClient`                                 | Exercise an owned singleplayer book/settings fixture.            | Can replace inventory and preferences; requires a graphical desktop.      |
+| `runNativeRemoteServer` / `runNativeRemoteClient` | Exercise the book over actual loopback transport.                | Owned offline profile, not public-server authentication or pack playtest. |
+
+Compile the observers with `./gradlew compileNativeTestJava`. Do not infer a passing assertion from a normal process exit: read the final report and, for server tests, the actual required-test count. Record source, exact dependencies, commands, outcomes, and omissions.
+
+## Run server checks
+
+From the repository root:
+
+```sh
+./gradlew --no-daemon --max-workers=2 runGameTestServer
+```
+
+The task uses `runs/game-tests` and an owned generated world. It exercises original station operations, quantities/matching, item components, refusal/capacity, and server lifecycle. The catalog-cost case records an observation without imposing a universal timing threshold. Preserve a failing source/report before changing an observer or expectation.
+
+## Prepare a graphical fixture
+
+Use only the owned `runs/game-tests` directory for `runNativeClient`. Its QuickPlay target is `world` under `runs/game-tests/saves/world`. If preparing that from the server-test world, wait for every writer to stop, inspect the directories, and move only the owned world without overwriting a destination. Preserve previous accepted data before selecting a fresh fixture.
+
+Configure that fixture's first-run options deliberately. Recorded journeys use `onboardAccessibility:false`, `pauseOnLostFocus:false`, and GUI scale 2; some observers also use exact-beta private fields and recorded pointer coordinates. Inspect the selected scenario source and match its window/layout prerequisites before launch. A changed observation API or coordinate is not automatically a product failure.
+
+Select an unused report directory, then run:
+
+```sh
+./gradlew --no-daemon --max-workers=2   -PstockAidNativeReport="$PWD/.cache/native-review/writer" runNativeClient
+```
+
+The default writer clears and prepares the test inventory. Its final report must show success. After normal world save and full process retirement, a separate invocation with `-PstockAidNativeReader=true` and a different report directory reads that saved book instead of recreating it.
+
+The observer refuses an existing `report.json`. A `stop-request` file in its report directory requests a stop; the observer also has an elapsed-time guard after it loads. Use an external deadline/resource guard for the whole command, including startup. Coordinate shared desktop access, stop on withdrawal, and release access promptly after the process retires. Keep wrapper outcome, native PID, and assertion result distinct; do not invent an unexported child exit code.
+
+## Select a client scenario
+
+Pass `-PstockAidNativeScenario=<name>` to `runNativeClient`. All scenarios use the same owned-world/report rules unless noted.
+
+| Name                                | What it exercises                                                                                                              | Required preparation or limit                                                                          |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `book` (default)                    | Inventory/tray transfer, Auto/manual sources, favorite, Settings return, close/reopen, Return all, and stock for saved reopen. | Fresh fixture inventory is prepared by the observer.                                                   |
+| `settingsWriter` / `settingsReader` | Invalid/staged/saved preferences and a fresh-process read.                                                                     | Run writer before reader and retain its saved file.                                                    |
+| `memory` / `memoryOff`              | Pointer selection and session-local reopening with remembered selection on/off.                                                | Prepare the matching preference; this is not cross-JVM selection persistence.                          |
+| `keyboard`                          | Reverse/forward Tab, Settings return, focus/reflow, drawer Escape and book reopen.                                             | Does not certify all keyboard paths or audio.                                                          |
+| `order`                             | Recipe-row order before and after original tray transfer.                                                                      | Uses loaded stock and native projection.                                                               |
+| `search`                            | Pointer entry, query edits/no-match/clear, paging and reopen.                                                                  | Does not certify OS typing, clipboard, IME, or all Unicode edits.                                      |
+| `toolbar`                           | Direct icons, filter slider, captured-pointer input, narrow bounds, and tilt save/reopen at 0, 90, and 42.                     | Starts from a four-field preferences file; uses injected platform button state, not OS-device input.   |
+| `menus`                             | Alias to `toolbar`.                                                                                                            | Does not rerun the older menu/base/vessel observer.                                                    |
+| `cache`                             | Changed/unchanged refresh cost and publication identity at all four limits.                                                    | Restores its live limit and leaves book data unchanged; timings include observer overhead.             |
+| `retention`                         | Eight same-book reopens, native memory-entry counts, current publication bounds, and weak references.                          | Waits for the open animation before paging; GC collection is an observation, not a deadline guarantee. |
+| `reload`                            | Temporary removal of one recipe, unavailable favorite/removal, then original pack restoration.                                 | Refuses another world path; preserve failures before investigating incomplete restoration.             |
+| `unavailable`                       | Item recovery, failed Retry, explicit fixture-file repair, and Retry on the same owner.                                        | Deliberately malformed preferences plus a valid `repair-input.json` in the report directory.           |
+| `unavailableOutcome`                | Item recovery and Settings entry only.                                                                                         | Same malformed setup; stops before full Retry and cannot qualify recovery.                             |
+
+For `unavailable`, retain both malformed and valid bytes. The scenario expects the repaired default values shown in the [settings example](usage.md#change-client-settings). Its file write is deliberate test repair, not a shared Save operation. Restore only the owned fixture after all native processes stop.
+
+## Run a loopback writer and reader
+
+Use the dedicated `runs/remote-server` and `runs/remote-client` directories. The server observer accepts only `StockAidNet`, prepares its first inventory once, and retains player data for the second client. A first writer needs fresh owned player data, not a preceding run's modified inventory.
+
+Prepare the server's EULA deliberately, a flat test world, `server-ip=127.0.0.1`, an unused `server-port`, and an offline test profile. Never expose this offline fixture on a public interface. Preserve earlier reports and accepted world data rather than resetting them to make a test pass.
+
+Start the server with a unique `-PstockAidRemoteReport=<server-report>` and its own `--project-cache-dir`; a long-running Gradle server must not hold the client's project cache. Start the client with a unique `-PstockAidNativeReport=<writer-report>`. The client defaults to port 25687; `-PstockAidRemotePort=<port>` changes the client's destination only. Set the same port separately in server properties.
+
+After the writer normally disconnects, use a fresh client report with `-PstockAidNativeReader=true`. It must reconnect without reseeding. Each client needs fresh graphical access. A `stop-request` file in the server report requests normal shutdown; the observer also has a four-minute deadline. Confirm both wrappers/native PIDs have retired and the test port is closed. This does not establish installed-JAR gameplay, internet authentication, abrupt loss, or dedicated-server restart durability.
