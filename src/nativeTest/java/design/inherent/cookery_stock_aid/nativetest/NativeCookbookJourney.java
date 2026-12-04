@@ -123,7 +123,7 @@ final class NativeCookbookJourney {
     private static void click(Screen screen, double x, double y) {
         FocusScreen.forcedMouse = new double[]{x,y}; screen.mouseMoved(x,y); screen.mouseClicked(x,y,0); screen.mouseReleased(x,y,0);
     }
-    private static void button(String label) throws Exception {
+    static void button(String label) throws Exception {
         Field f = FocusScreen.class.getDeclaredField("overlay"); f.setAccessible(true); Object overlay = f.get(null);
         require(overlay != null && overlay.getClass().getName().equals("design.inherent.cookery_stock_aid.client.CookbookControls"), "Own actual overlay");
         Field b = overlay.getClass().getDeclaredField("buttons"); b.setAccessible(true);

@@ -44,6 +44,8 @@ public final class NativeClientSmoke {
             if ((System.nanoTime() - STARTED) / 1_000_000_000L > 100) throw new IllegalStateException("Native smoke deadline reached; current screen=" + (mc.screen == null ? "none" : mc.screen.getClass().getName()));
             var server = mc.getSingleplayerServer();
             if (server == null || mc.player == null || mc.level == null) return;
+            String scenario=System.getProperty("stockaid.nativeScenario","book");
+            if(!prepared && scenario.equals("settingsReader")) {if(!mc.player.getMainHandItem().is(Cookbook.ITEM))return;prepared=true;}
             if (!prepared && Boolean.getBoolean("stockaid.nativeReader")) {
                 if (!mc.player.getMainHandItem().is(Cookbook.ITEM)) return;
                 prepared = true;
@@ -74,19 +76,19 @@ public final class NativeClientSmoke {
                 }
                 return;
             }
-            if (station.isEmpty()) { if (focusedAt >= 0) { NativeCookbookJourney.closed(REPORT); write(); } return; }
+            if (station.isEmpty()) { if (focusedAt >= 0) { if(scenario.startsWith("settings"))NativeSettingsJourney.closed(REPORT);else NativeCookbookJourney.closed(REPORT); write(); } return; }
             if (!station.get().type().id().equals(Cookbook.ID)) return;
             if (focusedAt < 0) {
                 focusedAt = ticks; REPORT.put("phase", "book_focused"); REPORT.put("nativeScreen", mc.screen == null ? "none" : mc.screen.getClass().getName());
                 REPORT.put("stationData", station.get().state().data().toString()); REPORT.put("guiWidth", mc.getWindow().getGuiScaledWidth()); REPORT.put("guiHeight", mc.getWindow().getGuiScaledHeight()); write();
             }
-            if (ticks - focusedAt > 100 && !journeyComplete) { journeyComplete = Boolean.getBoolean("stockaid.nativeReader") ? NativeCookbookJourney.readerTick(station.get(), REPORT) : NativeCookbookJourney.tick(station.get(), REPORT); if (journeyComplete) completedAt = ticks; write(); }
+            if (ticks - focusedAt > 100 && !journeyComplete) { journeyComplete = scenario.startsWith("settings") ? NativeSettingsJourney.tick(station.get(),REPORT,scenario.equals("settingsReader")) : Boolean.getBoolean("stockaid.nativeReader") ? NativeCookbookJourney.readerTick(station.get(), REPORT) : NativeCookbookJourney.tick(station.get(), REPORT); if (journeyComplete) completedAt = ticks; write(); }
             if (journeyComplete && ticks - completedAt > 20 && !screenshot) {
                 screenshot = true; REPORT.put("phase", "capturing_book"); write();
                 Screenshot.grab(root.toFile(), "book.png", mc.getMainRenderTarget(), ignored -> {});
             }
             if (screenshot && Files.isRegularFile(root.resolve("screenshots/book.png"))) {
-                REPORT.put("passed", true); REPORT.put("scope", Boolean.getBoolean("stockaid.nativeReader") ? "Fresh JVM reading the same saved book UUID, five tray eggs/source/favorite, then actual root return-all and original screenshot; no whole lifecycle/release claim" : "Actual QuickPlay/use-key, native root-screen inventory pickup/tray drop, source switch, favorite, settings return, close/reopen, return-all, then five tray eggs for normal disk save and original screenshot; no whole lifecycle/release claim"); REPORT.put("phase", "complete"); write(); stopping = true; mc.stop();
+                REPORT.put("passed", true); REPORT.put("scope", scenario.equals("settingsReader") ? "Fresh JVM reads the actual saved preferences and observes missing-limit/drawer opening; no save action in this reader" : scenario.equals("settingsWriter") ? "Actual original client preferences via native controls, invalid/unsaved/save/file/application/reopen checks as listed in observations; no broader configuration claim" : Boolean.getBoolean("stockaid.nativeReader") ? "Fresh JVM reading the same saved book UUID, five tray eggs/source/favorite, then actual root return-all and original screenshot; no whole lifecycle/release claim" : "Actual QuickPlay/use-key, native root-screen inventory pickup/tray drop, source switch, favorite, settings return, close/reopen, return-all, then five tray eggs for normal disk save and original screenshot; no whole lifecycle/release claim"); REPORT.put("phase", "complete"); write(); stopping = true; mc.stop();
             }
         } catch (Throwable failure) {
             if (root != null) Screenshot.grab(root.toFile(), "failure.png", mc.getMainRenderTarget(), ignored -> {});

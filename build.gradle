@@ -85,6 +85,7 @@ neoForge {
             gameDirectory = file('runs/game-tests')
             programArguments.addAll '--quickPlaySingleplayer', 'world'
             systemProperty 'stockaid.nativeObserver', 'true'
+            systemProperty 'stockaid.nativeScenario', providers.gradleProperty('stockAidNativeScenario').getOrElse('book')
             systemProperty 'stockaid.nativeReader', providers.gradleProperty('stockAidNativeReader').getOrElse('false')
             systemProperty 'stockaid.fixtureRoot', file('runs/game-tests').absolutePath
             systemProperty 'stockaid.reportRoot', file(providers.gradleProperty('stockAidNativeReport').getOrElse('.cache/native1/client1')).absolutePath
