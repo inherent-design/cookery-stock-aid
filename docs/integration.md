@@ -2,14 +2,14 @@
 
 ## Development pins and runtime admission
 
-| Dependency           | Exact build input                         | Runtime attempt contract | Meaning                                                                       |
-| -------------------- | ----------------------------------------- | ------------------------ | ----------------------------------------------------------------------------- |
-| Minecraft            | 1.21.1                                    | `[1.21.1]`               | The selected game patch only.                                                 |
-| NeoForge             | 21.1.265                                  | `[21.1.265,21.2)`        | Stable patches in the same game family.                                       |
-| FML                  | 4.0.45, supplied by NeoForge              | `[4.0.45,5)`             | Stable releases from the checked startup API floor.                           |
-| Kaleidoscope Cookery | `COtTVhOl`: 1.7.0-neoforge+mc1.21.1       | `[1.7.0,1.8)`            | Stable 1.7 patches with the recognized version scheme.                        |
-| Diegesis             | `BmVVo8me`: 1.0.0-beta.21+1.21.1-neoforge | `[1.0.0-beta.21]`        | Exactly the current beta API; runtime metadata omits the distribution suffix. |
-| re:form              | 0.5.0                                     | `[0.5.0,0.6)`            | Stable 0.5 patches, not future minor or prerelease builds.                    |
+| Dependency           | Exact build input                         | Runtime attempt contract                             | Meaning                                                                                 |
+| -------------------- | ----------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Minecraft            | 1.21.1                                    | `[1.21.1]`                                           | The selected game patch only.                                                           |
+| NeoForge             | 21.1.265                                  | `[21.1.265,21.2)`                                    | Stable patches in the same game family.                                                 |
+| FML                  | 4.0.45, supplied by NeoForge              | `[4.0.45,5)`                                         | Stable releases from the checked startup API floor.                                     |
+| Kaleidoscope Cookery | `COtTVhOl`: 1.7.0-neoforge+mc1.21.1       | `[1.7.0,1.8)`                                        | Stable 1.7 patches with the recognized version scheme.                                  |
+| Diegesis             | `BmVVo8me`: 1.0.0-beta.21+1.21.1-neoforge | `[1.0.0-beta.21]`                                    | Exactly the current beta API; runtime metadata omits the distribution suffix.           |
+| re:form              | 0.6.0-dev.1                               | `[0.6.0-dev.1,0.7)` plus the shipped qualifier guard | Stable 0.6 patches and this exact reviewed development build; other prereleases refuse. |
 
 These are NeoForge/Maven-style intervals, not caret ranges. Admission expresses policy; it does not prove all admitted future builds work. The exact compiled tuple and observed coverage belong in [verification](verification.md). A matching raw version is labelled a baseline-version match, not proof that installed bytes or behavior were tested. Diegesis itself requires at least NeoForge 21.1.253; the project declares the independently checked runtime minimum above. `neo_version` is the compile pin; `neo_minimum` is the required floor. Likewise, `fml_baseline` and `fml_minimum` are separate: this new startup adapter has been checked against FML 4.0.45, so it makes no older-FML API claim. Do not move that floor merely because the compile pin advances. Raising a floor or widening a family needs a contract review.
 
@@ -27,7 +27,7 @@ The stockpot Pre match event is not a reliable hard override: the inspected impl
 
 Use the public `com.pockyl.diegesis.api` surface from the [pinned release](https://modrinth.com/mod/diegesis-api/version/BmVVo8me), not its implementation or mixins. [Upstream source](https://github.com/Pocky-l/diegesis) explains the station and book contracts; check the actual target JAR when common sources differ between game versions.
 
-`Diegesis.station(id).heldItem(supplier)` and `Diegesis.openHeld(player, hand)` provide the held route. Plan an unstackable book with station slots, server logic, and explicit client actions. `DiegesisClient.addBook` and `BookSource` provide book presentation. `BookSource.memory()` concerns client presentation, not authoritative favorites or tray storage.
+`Diegesis.station(id).heldItem(supplier)` and `Diegesis.openHeld(player, hand)` provide the held route. The unstackable book declares nine kept station slots, server logic, and revision-checked client actions. `Book` and `BookSource` provide book presentation through a registered station behavior. `BookSource.memory()` concerns client presentation, not authoritative favorites or tray storage.
 
 The built-in readiness logic considers player inventory as well as station inputs. Tray-only matching therefore needs Stock-Aid's own suggestion/readiness model; do not present the built-in ready flag as proof of that source mode. Station state data reads are copies: use the public setter to persist changes and respect the active station writer.
 
@@ -43,11 +43,11 @@ All three providers are fundamental dependencies, not optional adapters. No feat
 
 Cookery's released metadata advertises `1.7.0-neoforge+mc1.21.1`. Accept a stable three-part version in the 1.7 family, either plain or with that exact recognized NeoForge/game suffix. Reject another game/loader suffix and beta/RC/snapshot/unknown qualifiers rather than stripping all suffixes. The public recipe API justifies patch attempts; no stable-major or future-minor promise is inferred.
 
-re:form accepts stable three-part 0.5 releases from its checked floor. The in-development 0.5.1 work is not a selected build input or prerequisite. A future published 0.5 patch can be attempted without a Stock-Aid release solely to change its number; that is not native qualification of the newer binary. An unpublished candidate requires a separately reviewed exact exception, not admission of all development versions.
+Current gameplay source uses the new structured setting-facts API, so its minimum is re:form 0.6.0. The USER-selected frozen 0.6.0-dev.1 build is admitted as one exact development exception; other development, beta, and RC versions are refused. Stable 0.6 patches are bounded attempts below 0.7.0, not qualified future binaries. The previous public 0.5.0 build remains retained bootstrap evidence and does not provide these new methods. The staged JAR, sources, POM, and module identities live in the pin manifest; provider headless qualification is not whole native UI acceptance.
 
 Diegesis remains exactly beta.21. Its held station, synchronization, item state, and book contracts are mandatory and prerelease APIs have no checked forward guarantee here. This is a documented narrow exception, not a default exact-pin rule applied to every dependency. Review the affected schema/lifecycle/public API before allowing another beta; a similar version string is insufficient.
 
-Maven metadata ranges alone can include the next family's prerelease below its final ceiling. The metadata-only startup guard therefore rejects non-stable NeoForge/FML/re:form versions and Cookery's unrecognized qualifiers even when the coarse range would admit them. Minecraft and the selected Diegesis beta use exact contracts. No unknown prerelease is silently promoted to a stable version.
+Maven metadata ranges alone can include the next family's prerelease below its final ceiling. The metadata-only startup guard therefore rejects non-stable NeoForge/FML versions and unreviewed re:form prereleases and Cookery's unrecognized qualifiers even when the coarse range would admit them. Minecraft and the selected Diegesis beta use exact contracts. No unknown prerelease is silently promoted to a stable version.
 
 ## Failure, recovery, and evidence
 
@@ -70,4 +70,4 @@ No runtime compatibility matrix beyond this target is promised. A future Fabric 
 
 ## Current maintenance context
 
-`0.1.0-dev.1` was a repository/bootstrap, not a prior stable gameplay release. The unreleased `0.1.0-dev.2` context adopts this policy with unchanged exact Cookery/Diegesis/re:form inputs, independent runtime floors, generated mandatory contracts, qualifier guards, and focused checks. It preserves the active cookbook proposal. See [verification](verification.md) for actual outcomes and native limits; no publication or personal rollout is selected.
+`0.1.0-dev.1` was a repository/bootstrap, not a prior stable gameplay release. The retained `0.1.0-dev.2` snapshot adopted the admission policy without gameplay. Current unreleased `0.1.0-dev.3` source adds the held cookbook and reviewed re:form candidate; Cookery and Diegesis remain unchanged. See [verification](verification.md) for actual outcomes and native limits; no publication or personal rollout is selected.

@@ -1,0 +1,164 @@
+package design.inherent.cookery_stock_aid.nativetest;
+
+import design.inherent.cookery_stock_aid.*;
+
+import com.mojang.authlib.GameProfile;
+import com.pockyl.diegesis.api.Diegesis;
+import com.pockyl.diegesis.api.scene.CameraRig;
+import com.pockyl.diegesis.api.state.HeldStations;
+import com.pockyl.diegesis.api.station.StationContext;
+import com.pockyl.diegesis.impl.HeldFrame;
+import com.pockyl.diegesis.impl.action.StationAction;
+import com.pockyl.diegesis.impl.action.StationAction.Target;
+import com.pockyl.diegesis.impl.network.Packets;
+import com.pockyl.diegesis.impl.server.StationManager;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.joml.Vector3f;
+
+/** Actual native manager checks with a fake connection, not a claim of real network/client input coverage. */
+@GameTestHolder("cookery_stock_aid")
+@PrefixGameTestTemplate(false)
+public final class CookbookGameTests {
+    private record Open(ServerPlayer player, ItemStack book, StationManager manager, BlockPos key, StationContext station) implements AutoCloseable {
+        @Override public void close() { Diegesis.close(player); }
+        void click(Target target) { manager.handle(player, new Packets.Action(key, new StationAction.Click(target, 0, StationAction.ClickKind.PICKUP))); }
+        void action(String action, String recipe, long revision) { CompoundTag d = new CompoundTag(); d.putLong(CookbookLogic.REVISION, revision); if (recipe != null) d.putString("recipe", recipe); manager.handle(player, new Packets.Action(key, new StationAction.Custom(action, d))); }
+        long revision() { return station.state().data().getLong(CookbookLogic.REVISION); }
+    }
+
+    private static Open open(GameTestHelper h) {
+        var player = FakePlayerFactory.get(h.getLevel(), new GameProfile(UUID.randomUUID(), "StockAidTest"));
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        BlockPos position = h.absolutePos(new BlockPos(2, 1, 2)); player.setPos(position.getX() + .5, position.getY(), position.getZ() + .5); player.setYRot(0);
+        player.getInventory().clearContent(); player.getInventory().selected = 0; ItemStack book = new ItemStack(Cookbook.ITEM.get()); player.setItemInHand(InteractionHand.MAIN_HAND, book);
+        HeldFrame frame = HeldFrame.placing(player.getId(), InteractionHand.MAIN_HAND, player.getEyePosition(), player.getYRot(), new Vector3f(CameraRig.HELD.position()), BlockPos.ZERO);
+        BlockPos key = BlockPos.containing(frame.toWorld(BlockPos.ZERO, new Vector3f(CameraRig.HELD.target()))); frame = frame.rekeyed(BlockPos.ZERO, key);
+        var manager = StationManager.get(h.getLevel().getServer());
+        h.assertTrue(manager.openHeldWithoutChannelCheck(player, InteractionHand.MAIN_HAND, key, frame), "Native held station opens");
+        return new Open(player, book, manager, key, Diegesis.activeStation(h.getLevel(), key).orElseThrow());
+    }
+
+    @GameTest(template = "empty") public static void transferCloseReopen(GameTestHelper h) {
+        try (Open o = open(h)) {
+            ItemStack eggs = new ItemStack(Items.EGG, 5); eggs.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Counted eggs"));
+            o.player.getInventory().setItem(1, eggs);
+            o.click(new Target.Inventory(1)); o.click(new Target.Station(Cookbook.slot(0)));
+            h.assertTrue(o.station.state().getItem(Cookbook.slot(0)).getCount() == 5, "Native transfer puts all five eggs in tray");
+            h.assertTrue(o.player.getInventory().getItem(1).isEmpty() && o.player.inventoryMenu.getCarried().isEmpty(), "No duplicate inventory/cursor eggs");
+            h.assertTrue(o.station.state().data().getString("source").equals("tray"), "Tray change switches source");
+            o.action("source_all", null, o.revision());
+            h.assertTrue(o.station.state().data().getString("source").equals("all"), "Explicit source changes through native dispatch");
+            Diegesis.close(o.player);
+            var saved = HeldStations.state(o.book, Cookbook.station(), h.getLevel().registryAccess());
+            h.assertTrue(saved.getItem(Cookbook.slot(0)).getCount() == 5 && saved.data().getString("source").equals("all"), "Close persists tray and explicit source on actual stack");
+            var encoded = o.book.save(h.getLevel().registryAccess());
+            var decoded = ItemStack.parse(h.getLevel().registryAccess(), encoded).orElseThrow();
+            var restored = HeldStations.state(decoded, Cookbook.station(), h.getLevel().registryAccess());
+            h.assertTrue(restored.getItem(Cookbook.slot(0)).getCount() == 5 && restored.data().hasUUID("book_id"), "Native item codec retains contents and book identity");
+            h.assertTrue(restored.getItem(Cookbook.slot(0)).getHoverName().getString().equals("Counted eggs"), "Native contents retain their data components");
+            o.player.setItemInHand(InteractionHand.MAIN_HAND, decoded);
+            var frame = HeldFrame.placing(o.player.getId(), InteractionHand.MAIN_HAND, o.player.getEyePosition(), o.player.getYRot(), new Vector3f(CameraRig.HELD.position()), BlockPos.ZERO).rekeyed(BlockPos.ZERO, o.key);
+            h.assertTrue(o.manager.openHeldWithoutChannelCheck(o.player, InteractionHand.MAIN_HAND, o.key, frame), "Serialized book reopens through native held manager");
+            var reopened = Diegesis.activeStation(h.getLevel(), o.key).orElseThrow();
+            h.assertTrue(reopened != o.station && reopened.heldStack() == decoded && reopened.state().getItem(Cookbook.slot(0)).getCount() == 5 && reopened.state().data().getString("source").equals("all"), "New native session reads the same serialized tray and source");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty") public static void favoritesPersistAndRejectReplay(GameTestHelper h) {
+        try (Open o = open(h)) {
+            String id = "kaleidoscope_cookery:pot/egg_fried_rice"; long revision = o.revision();
+            o.action("favorite", id, revision); o.action("favorite", id, revision);
+            h.assertTrue(CookbookLogic.favorites(o.station.state().data()).equals(List.of(id)), "Replayed favorite command does not undo the first action");
+            o.action("favorite", "cookery_stock_aid:missing", o.revision());
+            h.assertTrue(CookbookLogic.favorites(o.station.state().data()).equals(List.of(id)) && o.station.state().data().getString("result").equals("missing_recipe"), "Unknown recipe refuses without replacing favorites");
+            Diegesis.close(o.player);
+            h.assertTrue(CookbookLogic.favorites(HeldStations.state(o.book, Cookbook.station(), h.getLevel().registryAccess()).data()).equals(List.of(id)), "Favorites persist through actual held-state writer");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty") public static void booksCannotNestAndHeldSlotIsLocked(GameTestHelper h) {
+        try (Open o = open(h)) {
+            o.click(new Target.Inventory(0));
+            h.assertTrue(o.player.inventoryMenu.getCarried().isEmpty() && o.player.getItemInHand(InteractionHand.MAIN_HAND) == o.book, "Native held slot cannot be picked up while open");
+            o.player.getInventory().setItem(1, new ItemStack(Cookbook.ITEM.get())); o.click(new Target.Inventory(1)); o.click(new Target.Station(Cookbook.slot(0)));
+            h.assertTrue(o.station.state().getItem(Cookbook.slot(0)).isEmpty() && o.player.inventoryMenu.getCarried().is(Cookbook.ITEM), "Another cookbook cannot be nested in the tray");
+            Diegesis.close(o.player);
+            int books = 0; for (int i = 0; i < o.player.getInventory().getContainerSize(); i++) if (o.player.getInventory().getItem(i).is(Cookbook.ITEM)) books += o.player.getInventory().getItem(i).getCount();
+            h.assertTrue(books == 2 && o.player.inventoryMenu.getCarried().isEmpty(), "Close returns cursor book without duplication");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty") public static void replacementAndLogoutKeepOldContents(GameTestHelper h) {
+        try (Open o = open(h)) {
+            o.player.getInventory().setItem(1, new ItemStack(Items.EGG, 3)); o.click(new Target.Inventory(1)); o.click(new Target.Station(Cookbook.slot(0)));
+            o.player.getInventory().setItem(2, o.book); ItemStack replacement = new ItemStack(Cookbook.ITEM.get()); o.player.setItemInHand(InteractionHand.MAIN_HAND, replacement);
+            o.manager.tick();
+            h.assertTrue(Diegesis.activeStation(h.getLevel(), o.key).isEmpty(), "Replacing held stack retires the native station");
+            h.assertTrue(HeldStations.state(o.book, Cookbook.station(), h.getLevel().registryAccess()).getItem(Cookbook.slot(0)).getCount() == 3 && !HeldStations.hasState(replacement), "Original contents stay on original book, not replacement");
+        }
+        try (Open o = open(h)) {
+            o.player.getInventory().setItem(1, new ItemStack(Items.EGG, 2)); o.click(new Target.Inventory(1)); o.click(new Target.Station(Cookbook.slot(0)));
+            o.manager.onLogout(o.player);
+            h.assertTrue(Diegesis.activeStation(h.getLevel(), o.key).isEmpty() && HeldStations.state(o.book, Cookbook.station(), h.getLevel().registryAccess()).getItem(Cookbook.slot(0)).getCount() == 2, "Native logout retires and preserves the held tray");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty") public static void staleAndCapacityRefuse(GameTestHelper h) {
+        try (Open o = open(h)) {
+            o.player.getInventory().setItem(1, new ItemStack(Items.EGG, 3)); o.click(new Target.Inventory(1)); o.click(new Target.Station(Cookbook.slot(0)));
+            long before = o.revision(); o.action("source_all", null, before); o.action("return_all", null, before);
+            h.assertTrue(o.station.state().getItem(Cookbook.slot(0)).getCount() == 3 && o.station.state().data().getString("result").equals("stale"), "Stale return has no item effect");
+            for (int i = 1; i < 36; i++) o.player.getInventory().setItem(i, new ItemStack(Items.COBBLESTONE, 64));
+            o.action("return_all", null, o.revision());
+            h.assertTrue(o.station.state().getItem(Cookbook.slot(0)).getCount() == 3 && o.station.state().data().getString("result").equals("inventory_full"), "Capacity refusal retains all tray contents");
+            o.player.getInventory().setItem(1, ItemStack.EMPTY); o.action("return_all", null, o.revision());
+            h.assertTrue(o.station.state().getItem(Cookbook.slot(0)).isEmpty() && o.player.getInventory().getItem(1).getCount() == 3 && o.player.getItemInHand(InteractionHand.MAIN_HAND) == o.book, "Return succeeds once without replacing held book");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty") public static void loadedNormalAndFlexRecipes(GameTestHelper h) {
+        var entries = RecipeCatalog.read(h.getLevel().getRecipeManager(), h.getLevel().registryAccess());
+        h.assertTrue(!entries.isEmpty(), "Actual loaded Cookery recipes indexed");
+        var normal = entries.stream().filter(e -> e.id().toString().equals("kaleidoscope_cookery:pot/egg_fried_rice")).findFirst().orElseThrow();
+        var flex = entries.stream().filter(e -> e.id().toString().equals("kaleidoscope_cookery:flex_pot/egg_fried_rice")).findFirst().orElseThrow();
+        var rice = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("kaleidoscope_cookery:cooked_rice"));
+        List<ItemStack> stock = List.of(new ItemStack(Items.EGG), new ItemStack(rice), new ItemStack(Items.BOWL));
+        h.assertTrue(RecipeCatalog.match(normal, stock).missingTypes() == 1 && RecipeCatalog.match(flex, stock).stockReady(), "Normal needs second egg; actual flex recipe does not");
+        var nativeInputs = net.minecraft.core.NonNullList.withSize(9, ItemStack.EMPTY); nativeInputs.set(0, stock.get(0)); nativeInputs.set(1, stock.get(1));
+        var input = new com.github.ysbbbbbb.kaleidoscopecookery.crafting.container.SimpleInput(nativeInputs);
+        var recipes = h.getLevel().getRecipeManager();
+        var actualNormal = (com.github.ysbbbbbb.kaleidoscopecookery.crafting.recipe.PotRecipe) recipes.byKey(normal.id()).orElseThrow().value();
+        var actualFlex = (com.github.ysbbbbbb.kaleidoscopecookery.crafting.recipe.FlexPotRecipe) recipes.byKey(flex.id()).orElseThrow().value();
+        h.assertTrue(!actualNormal.matches(input, h.getLevel()) && actualFlex.matches(input, h.getLevel()), "Discovery agrees with original Cookery normal/flex matchers on this control");
+        h.assertTrue(RecipeCatalog.suggestions(entries, List.of(), 3).stream().noneMatch(m -> m.matchedUnits() > 0), "Empty stock never creates unrelated near matches");
+        h.succeed();
+    }
+
+    @GameTest(template = "empty") public static void vesselCannotSpendIngredientUnitAgain(GameTestHelper h) {
+        var bowl = net.minecraft.world.item.crafting.Ingredient.of(Items.BOWL);
+        var entry = new RecipeCatalog.Entry(net.minecraft.resources.ResourceLocation.parse("cookery_stock_aid:vessel_control"), "Wok", false, List.of(bowl), bowl, null, new ItemStack(Items.EGG), new int[]{0});
+        h.assertTrue(!RecipeCatalog.match(entry, List.of(new ItemStack(Items.BOWL))).stockReady(), "One bowl cannot be ingredient and serving vessel");
+        h.assertTrue(RecipeCatalog.match(entry, List.of(new ItemStack(Items.BOWL, 2))).stockReady(), "Two bowls satisfy the distinct roles");
+        var flex = new RecipeCatalog.Entry(net.minecraft.resources.ResourceLocation.parse("cookery_stock_aid:flex_control"), "Wok", true, List.of(bowl, bowl), net.minecraft.world.item.crafting.Ingredient.EMPTY, null, new ItemStack(Items.EGG), new int[]{0,0});
+        var match = RecipeCatalog.match(flex, List.of(new ItemStack(Items.BOWL, 8)));
+        h.assertTrue(match.missingTypes() == 1 && match.matchedUnits() == 1, "Flex deduplicates item identity, not recipe requirements");
+        h.succeed();
+    }
+}

@@ -7,16 +7,41 @@ group = 'design.inherent'
 version = mod_version
 base.archivesName = 'cookery-stock-aid'
 def integrationPins = new groovy.json.JsonSlurper().parse(file('gradle/integrations.json'))
+def privateReform = reform_version.contains('-')
+def candidateRepository = providers.gradleProperty('stockAidReformRepository')
+if (privateReform && !candidateRepository.isPresent()) {
+    throw new GradleException('This source uses a frozen re:form candidate. Supply -PstockAidReformRepository=/path/to/reviewed/repository; see docs/development.md. Public dependencies are not a substitute.')
+}
+if (privateReform) {
+    def pin = integrationPins.reform
+    def base = new File(file(candidateRepository.get()), "design/inherent/reform-neoforge-1.21.1/${reform_version}")
+    pin.candidateProvenance.files.each { name, expected ->
+        def input = new File(base, name)
+        if (!input.isFile() || java.security.MessageDigest.getInstance('SHA-256').digest(input.bytes).encodeHex().toString() != expected) {
+            throw new GradleException("Frozen re:form input missing or changed: ${name}. Restore the exact reviewed candidate repository.")
+        }
+    }
+}
 
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(21)
     withSourcesJar()
 }
 
+sourceSets {
+    nativeTest {
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+    }
+}
+
 repositories {
     exclusiveContent {
         forRepository {
-            ivy {
+            if (privateReform) maven {
+                name = 'reviewedReformCandidate'
+                url = uri(file(candidateRepository.get()))
+            } else ivy {
                 name = 'reformRelease'
                 url = 'https://github.com/mannie-exe/reform/releases/download'
                 patternLayout { artifact 'v[revision]/reform-[revision]-mc1.21.1-neoforge.[ext]' }
@@ -48,8 +73,29 @@ neoForge {
                     layout.buildDirectory.dir('admission-data').get().asFile.absolutePath
             disableIdeRun()
         }
+        gameTestServer {
+            type = 'gameTestServer'
+            gameDirectory = file('runs/game-tests')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'cookery_stock_aid'
+            jvmArgument '-Xmx2G'
+            disableIdeRun()
+        }
+        nativeClient {
+            client()
+            gameDirectory = file('runs/game-tests')
+            programArguments.addAll '--quickPlaySingleplayer', 'world'
+            systemProperty 'stockaid.nativeObserver', 'true'
+            systemProperty 'stockaid.nativeReader', providers.gradleProperty('stockAidNativeReader').getOrElse('false')
+            systemProperty 'stockaid.fixtureRoot', file('runs/game-tests').absolutePath
+            systemProperty 'stockaid.reportRoot', file(providers.gradleProperty('stockAidNativeReport').getOrElse('.cache/native1/client1')).absolutePath
+            jvmArgument '-Xmx2G'
+            disableIdeRun()
+        }
     }
-    mods { cookery_stock_aid { sourceSet(sourceSets.main) } }
+    mods {
+        cookery_stock_aid { sourceSet(sourceSets.main) }
+        cookery_stock_aid_tests { sourceSet(sourceSets.nativeTest) }
+    }
 }
 
 dependencies {
@@ -103,6 +149,13 @@ tasks.register('verifyRuntimeAdmission', JavaExec) {
     mainClass = 'design.inherent.cookery_stock_aid.RuntimeAdmissionChecks'
 }
 tasks.named('check') { dependsOn tasks.named('verifyRuntimeAdmission') }
+tasks.register('verifyIngredientAllocation', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('integrationContractClasses')
+    classpath = sourceSets.integrationContract.runtimeClasspath
+    mainClass = 'design.inherent.cookery_stock_aid.IngredientAllocationChecks'
+}
+tasks.named('check') { dependsOn tasks.named('verifyIngredientAllocation') }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
@@ -135,6 +188,7 @@ tasks.register('generateAdmissionContracts') {
         integrationPins.values().each { pin ->
             def r = pin.runtime
             contract(r.modId, r.kind, r.rawBaseline, r.minimum, r.ceiling)
+            lines[r.modId + '.reviewedDevelopment'] = (r.reviewedDevelopment ?: []).join(',')
         }
         lines['providers'] = 'minecraft,neoforge,fml,kaleidoscope_cookery,diegesis,reform'
         def output = admissionResources.get().file('META-INF/stock-aid-dependencies.properties').asFile

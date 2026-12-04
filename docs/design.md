@@ -1,6 +1,6 @@
 # Book design
 
-This is the selected design for future implementation, not a description of shipped gameplay.
+This guide owns the selected design and current review choices. A first held-book implementation is under development; it is not a public gameplay release. See [verification](verification.md) for observed behavior and limits.
 
 ## Recipe discovery
 
@@ -8,7 +8,7 @@ The held book has a persistent ingredient tray and recipe favorites. Opening it 
 
 Suggestions must identify the actual loaded recipe and cooking station. Explain missing ingredients, quantities, required soup base, and serving vessel separately. A selected suggestion shows instructions; cooking and item transfer require separate, explicitly named actions if added later. Never consume ingredients merely to inspect a recipe.
 
-Browse ready recipes and bounded near matches rather than all recipes. Use a configurable missing-ingredient-type limit, with **Ready now** (zero), one, or two as the primary choices; one is the proposed initial default. Count each short ingredient requirement once even when several units are missing, and show its exact quantity deficit. Near matches must use at least some ingredient stock from the selected source, so an empty tray or a vessel alone does not surface unrelated recipes. Keep vessel, soup-base, and station requirements separate from the ingredient quota; available ingredients alone do not establish cooking readiness. Show ready recipes first, then fewer missing types. Respect normal/flex semantics and actual ingredient predicates without reusing the same units across overlapping requirements. Display and open the closest eligible variant explicitly. Favorites remain inspectable regardless of stock. The book has a current browsing filter; Recipe browsing settings owns its saved default through the existing draft/save flow. There is no unrestricted “show all” setting. The prototype's zero-to-three choices are presentation scope, not a decided native maximum.
+Browse ready recipes and bounded near matches rather than all recipes. Use a configurable missing-ingredient-type limit, with **Ready now** (zero), one, or two as the primary choices; one is the proposed initial default. Count each short ingredient requirement once even when several units are missing, and show its exact quantity deficit. Near matches must use at least some ingredient stock from the selected source, so an empty tray or a vessel alone does not surface unrelated recipes. Keep vessel, soup-base, and station requirements separate from the ingredient quota; available ingredients alone do not establish cooking readiness. Show ready recipes first, then fewer missing types. Respect normal/flex semantics and actual ingredient predicates without reusing the same units across overlapping requirements. Display and open the closest eligible variant explicitly. Favorites remain inspectable regardless of stock. The book has a current browsing filter; Recipe browsing settings owns its saved default through the existing draft/save flow. There is no unrestricted “show all” setting. The initial native candidate uses zero to three, defaulting to one, subject to playtest.
 
 Normal and flex recipes have different matching semantics. Cookery's nine-input capacity is not a requirement for nine different ingredients. Repeated units and ingredient tags must remain meaningful. The tray's size and matching behavior must be justified against the loaded recipe set rather than assuming nine unique ingredients.
 
@@ -18,9 +18,15 @@ Use Diegesis's held-station and book APIs for the initial review. Testing can us
 
 Favorites reference recipe IDs, not copied output stacks or executable recipe data. Missing recipes after a reload must remain understandable and removable rather than silently substituting another recipe.
 
-## Decisions needed before gameplay implementation
+## Initial candidate defaults
 
-- Tray slot count, per-slot limits, and accepted item rules.
+The first candidate uses nine stack slots with ordinary stack limits and refuses nested cookbooks. Favorites and explicit source selection belong to each book. Reopening retains that source; every tray change, including emptying it, selects tray-only. Matching may use a subset of selected stock, but near matches need some actual ingredient stock. Full-player stock includes inventory, equipment, and offhand items, excluding cookbooks. Return all fills ordinary storage only, preserves the held slot, and refuses the entire operation if space is insufficient.
+
+Actual client preferences are the saved missing-type default, whether the inventory drawer opens with the book, remembered recipe presentation, and detail text size. These choices and the temporary pad/item presentation remain reviewable. Normal/flex recipe entries retain separate identities; grouping their presentation more tightly is still open.
+
+## Remaining review decisions
+
+- Retain or revise the initial tray size, stack limits, and accepted-item rules.
 - Whether tray-only suggestions must use every selected ingredient or merely draw from them.
 - Reopening behavior for a populated tray, explicit source choices, removing the last item, and clearing the tray.
 - Where recipe favorites live and whether they follow an individual book or the player.
@@ -31,4 +37,4 @@ Cookery behavior changes or a replacement recipe system are allowed directions f
 
 ## Review before expansion
 
-Review the source-informed cookbook/settings proposal before committing to substantial implementation. Develop a safe, useful native slice, then hand a fixed artifact and dependency/configuration packet to the modpack owner for an isolated instance and user playtest. Record the user's retain/change/defer decisions before expanding storage, access modes, or major UX. Subsequent selected batches repeat the candidate/playtest boundary. Release qualification remains distinct from a preview, build, or preference approval. No native candidate or gameplay implementation is created by the current visual proposal.
+The source-informed cookbook/settings proposal was reviewed; the bounded near-match refinement was accepted. Develop a safe, useful native slice, then hand a fixed artifact and dependency/configuration packet to the modpack owner for an isolated instance and user playtest. Record the user's retain/change/defer decisions before expanding storage, access modes, or major UX. Subsequent selected batches repeat the candidate/playtest boundary. Release qualification remains distinct from a preview, build, or preference approval. The browser proposal remains separate from the native candidate and cannot establish item safety or runtime compatibility.

@@ -1,0 +1,100 @@
+package design.inherent.cookery_stock_aid.nativetest;
+
+import com.google.gson.GsonBuilder;
+import com.pockyl.diegesis.api.client.DiegesisClient;
+import design.inherent.cookery_stock_aid.Cookbook;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+/** Bounded test-only real-client smoke in the already owned GameTest world. No personal world or external server. */
+@EventBusSubscriber(modid = "cookery_stock_aid_tests", value = Dist.CLIENT)
+public final class NativeClientSmoke {
+    private static final long STARTED = System.nanoTime();
+    private static final Map<String, Object> REPORT = new LinkedHashMap<>();
+    private static boolean prepared, usePressed, stopping, screenshot, journeyComplete;
+    private static int ticks, focusedAt = -1, completedAt = -1;
+    private static Path root;
+
+    @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
+        if (!Boolean.getBoolean("stockaid.nativeObserver") || stopping) return;
+        var mc = Minecraft.getInstance(); ticks++;
+        try {
+            if (root == null) {
+                Path expected = Path.of(System.getProperty("stockaid.fixtureRoot")).toRealPath();
+                if (!mc.gameDirectory.toPath().toRealPath().equals(expected)) throw new IllegalStateException("Native fixture is not in its exact owned root");
+                Path candidate = Path.of(System.getProperty("stockaid.reportRoot"));
+                if (Files.exists(candidate.resolve("report.json"))) throw new IllegalStateException("Refuse to overwrite a retained native report; select a fresh stockAidNativeReport directory");
+                Files.createDirectories(candidate); root = candidate;
+                REPORT.put("nativePid", ProcessHandle.current().pid()); REPORT.put("fixtureRoot", expected.toString()); REPORT.put("phase", "waiting_for_owned_world"); write();
+            }
+            if (Files.exists(root.resolve("stop-request"))) throw new IllegalStateException("Desktop/resource admission was withdrawn");
+            if ((System.nanoTime() - STARTED) / 1_000_000_000L > 100) throw new IllegalStateException("Native smoke deadline reached; current screen=" + (mc.screen == null ? "none" : mc.screen.getClass().getName()));
+            var server = mc.getSingleplayerServer();
+            if (server == null || mc.player == null || mc.level == null) return;
+            if (!prepared && Boolean.getBoolean("stockaid.nativeReader")) {
+                if (!mc.player.getMainHandItem().is(Cookbook.ITEM)) return;
+                prepared = true;
+                var saved = com.pockyl.diegesis.api.state.HeldStations.state(mc.player.getMainHandItem(), Cookbook.station(), mc.level.registryAccess());
+                if (saved.getItem(Cookbook.slot(0)).getCount() != 5 || !saved.getItem(Cookbook.slot(0)).is(Items.EGG)) throw new IllegalStateException("Fresh JVM did not load the five saved tray eggs");
+                REPORT.put("freshSavedBookState", saved.data().toString()); REPORT.put("freshSavedTray", saved.getItem(Cookbook.slot(0)).toString()); write();
+            }
+            if (!prepared) {
+                prepared = true; var id = mc.player.getUUID();
+                server.execute(() -> {
+                    var player = server.getPlayerList().getPlayer(id); if (player == null) return;
+                    player.getInventory().clearContent(); player.getInventory().selected = 0;
+                    player.getInventory().setItem(0, new ItemStack(Cookbook.ITEM.get()));
+                    player.getInventory().setItem(1, new ItemStack(Items.EGG, 5));
+                    var rice = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(ResourceLocation.parse("kaleidoscope_cookery:cooked_rice"));
+                    player.getInventory().setItem(2, new ItemStack(rice, 3)); player.getInventory().setItem(3, new ItemStack(Items.BOWL, 2));
+                    player.getAbilities().invulnerable = true; player.onUpdateAbilities();
+                    player.connection.send(new ClientboundSetCarriedItemPacket(0)); player.inventoryMenu.broadcastChanges();
+                });
+                REPORT.put("phase", "inventory_requested"); write(); return;
+            }
+            if (usePressed) { mc.options.keyUse.setDown(false); usePressed = false; }
+            var station = DiegesisClient.focusedStation();
+            if (focusedAt < 0 && station.isEmpty() && mc.screen == null && mc.player.getMainHandItem().is(Cookbook.ITEM)) {
+                if (!REPORT.containsKey("nativeUseRequested")) {
+                    KeyMapping.click(mc.options.keyUse.getKey()); mc.options.keyUse.setDown(true); usePressed = true;
+                    REPORT.put("nativeUseRequested", true); REPORT.put("phase", "native_use_requested"); write();
+                }
+                return;
+            }
+            if (station.isEmpty()) { if (focusedAt >= 0) { NativeCookbookJourney.closed(REPORT); write(); } return; }
+            if (!station.get().type().id().equals(Cookbook.ID)) return;
+            if (focusedAt < 0) {
+                focusedAt = ticks; REPORT.put("phase", "book_focused"); REPORT.put("nativeScreen", mc.screen == null ? "none" : mc.screen.getClass().getName());
+                REPORT.put("stationData", station.get().state().data().toString()); REPORT.put("guiWidth", mc.getWindow().getGuiScaledWidth()); REPORT.put("guiHeight", mc.getWindow().getGuiScaledHeight()); write();
+            }
+            if (ticks - focusedAt > 100 && !journeyComplete) { journeyComplete = Boolean.getBoolean("stockaid.nativeReader") ? NativeCookbookJourney.readerTick(station.get(), REPORT) : NativeCookbookJourney.tick(station.get(), REPORT); if (journeyComplete) completedAt = ticks; write(); }
+            if (journeyComplete && ticks - completedAt > 20 && !screenshot) {
+                screenshot = true; REPORT.put("phase", "capturing_book"); write();
+                Screenshot.grab(root.toFile(), "book.png", mc.getMainRenderTarget(), ignored -> {});
+            }
+            if (screenshot && Files.isRegularFile(root.resolve("screenshots/book.png"))) {
+                REPORT.put("passed", true); REPORT.put("scope", Boolean.getBoolean("stockaid.nativeReader") ? "Fresh JVM reading the same saved book UUID, five tray eggs/source/favorite, then actual root return-all and original screenshot; no whole lifecycle/release claim" : "Actual QuickPlay/use-key, native root-screen inventory pickup/tray drop, source switch, favorite, settings return, close/reopen, return-all, then five tray eggs for normal disk save and original screenshot; no whole lifecycle/release claim"); REPORT.put("phase", "complete"); write(); stopping = true; mc.stop();
+            }
+        } catch (Throwable failure) {
+            if (root != null) Screenshot.grab(root.toFile(), "failure.png", mc.getMainRenderTarget(), ignored -> {});
+            REPORT.put("passed", false); REPORT.put("phase", "failed"); REPORT.put("failure", failure.toString());
+            try { if (root != null) { var text = new java.io.StringWriter(); failure.printStackTrace(new java.io.PrintWriter(text)); Files.writeString(root.resolve("failure.txt"), text.toString()); write(); } } catch (Exception ignored) {}
+            stopping = true; mc.options.keyUse.setDown(false); mc.stop();
+        }
+    }
+    static void requestUse() { var mc = Minecraft.getInstance(); KeyMapping.click(mc.options.keyUse.getKey()); mc.options.keyUse.setDown(true); usePressed = true; }
+    private static void write() throws java.io.IOException { Files.writeString(root.resolve("report.json"), new GsonBuilder().setPrettyPrinting().create().toJson(REPORT)); }
+}

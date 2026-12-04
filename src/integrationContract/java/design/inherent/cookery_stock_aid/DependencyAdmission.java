@@ -25,10 +25,10 @@ public final class DependencyAdmission {
         check(metadata, "diegesis", "1.0.0-beta.20", false);
         check(metadata, "diegesis", "1.0.0-beta.22", false);
         check(metadata, "diegesis", "1.0.0", false);
-        check(metadata, "reform", "0.5.0", true);
-        check(metadata, "reform", "0.5.1", true);
+        check(metadata, "reform", "0.6.0-dev.1", true);
+        check(metadata, "reform", "0.6.1", true);
         check(metadata, "reform", "0.4.2", false);
-        check(metadata, "reform", "0.6.0", false);
+        check(metadata, "reform", "0.7.0", false);
         System.out.println("19 dependency admission checks passed; this is not native compatibility proof.");
     }
 

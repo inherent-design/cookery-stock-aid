@@ -1,0 +1,176 @@
+package design.inherent.cookery_stock_aid.client;
+
+import com.pockyl.diegesis.api.client.StationView;
+import com.pockyl.diegesis.api.client.book.BookPage;
+import com.pockyl.diegesis.api.client.book.BookPageDrawer;
+import com.pockyl.diegesis.api.client.book.BookSource;
+import com.pockyl.diegesis.api.client.book.PageCanvas;
+import design.inherent.cookery_stock_aid.Cookbook;
+import design.inherent.cookery_stock_aid.CookbookLogic;
+import design.inherent.cookery_stock_aid.RecipeCatalog;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeManager;
+
+/** Immutable published recipe/stock snapshots refreshed by tick, never by drawing. */
+final class CookbookSource implements BookSource {
+    static long recipeEpoch;
+    private static final String EMPTY = "cookery_stock_aid:no_matches";
+    final StationView view;
+    int limit = 1;
+    boolean favoritesOnly;
+    int detailPage, detailPages = 1;
+    String displayed = "";
+    private String emptyReason = "";
+    private final String session = UUID.randomUUID().toString();
+    private List<RecipeCatalog.Entry> index = List.of();
+    private List<BookPage> pages = List.of();
+    private Map<String, RecipeCatalog.Match> matches = Map.of();
+    private Map<String, List<Requirement>> requirements = Map.of();
+    private List<ItemStack> previousStock = List.of();
+    private RecipeManager manager;
+    private long observedEpoch = -1;
+    private CompoundTag previousData;
+    private int previousLimit = -1;
+    private boolean previousFavorites;
+    private CookbookPreferences.Values previousPreferences;
+    private Boolean rememberAtOpen;
+    private record Requirement(Ingredient ingredient, int required, int missing) {}
+
+    CookbookSource(StationView view) { this.view = view; }
+    void begin() { rememberAtOpen = null; refresh(); }
+
+    void refresh() {
+        var mc = Minecraft.getInstance(); if (mc.player == null) { pages = List.of(); return; }
+        var preferences = CookbookPreferences.current();
+        if (preferences.isEmpty()) { pages = List.of(); previousPreferences = null; return; }
+        if (rememberAtOpen == null) { rememberAtOpen = preferences.get().rememberRecipe(); view.setInventoryOpen(preferences.get().inventoryOpen()); }
+        if (previousPreferences == null || previousPreferences.missingTypes() != preferences.get().missingTypes()) limit = preferences.get().missingTypes();
+        boolean preferenceChanged = !preferences.get().equals(previousPreferences); previousPreferences = preferences.get();
+        var currentManager = view.level().getRecipeManager();
+        boolean reloaded = manager != currentManager || observedEpoch != recipeEpoch;
+        if (reloaded) { manager = currentManager; observedEpoch = recipeEpoch; index = RecipeCatalog.read(manager, view.level().registryAccess()); }
+        CompoundTag data = view.state().data(); List<ItemStack> stock = new ArrayList<>();
+        for (ItemStack stack : view.state().getItems(Cookbook.TRAY)) if (!stack.isEmpty()) stock.add(stack.copy());
+        if (!data.getString(CookbookLogic.SOURCE).equals("tray")) {
+            var inventory = mc.player.getInventory();
+            for (int i = 0; i < inventory.getContainerSize(); i++) { ItemStack stack = inventory.getItem(i); if (!stack.isEmpty() && !stack.is(Cookbook.ITEM)) stock.add(stack.copy()); }
+        }
+        if (!reloaded && !preferenceChanged && data.equals(previousData) && previousLimit == limit && previousFavorites == favoritesOnly && sameStock(stock, previousStock)) return;
+        previousStock = List.copyOf(stock); previousData = data.copy(); previousLimit = limit; previousFavorites = favoritesOnly;
+        var favorites = CookbookLogic.favorites(data); List<BookPage> result = new ArrayList<>(); Map<String, RecipeCatalog.Match> published = new HashMap<>();
+        Map<String, List<Requirement>> publishedRequirements = new HashMap<>();
+        List<RecipeCatalog.Match> ranked = favoritesOnly
+                ? index.stream().filter(e -> favorites.contains(e.id().toString())).map(e -> RecipeCatalog.match(e, stock)).toList()
+                : RecipeCatalog.suggestions(index, stock, limit);
+        for (var match : ranked) {
+            var entry = match.recipe(); String id = entry.id().toString(); published.put(id, match);
+            int[] groups = entry.groups(), shortages = match.missingByPosition();
+            Map<Integer, Requirement> grouped = new java.util.LinkedHashMap<>();
+            for (int p = 0; p < groups.length; p++) {
+                Requirement before = grouped.get(groups[p]);
+                grouped.put(groups[p], new Requirement(entry.ingredients().get(p), (before == null ? 0 : before.required()) + 1, (before == null ? 0 : before.missing()) + shortages[p]));
+            }
+            publishedRequirements.put(id, List.copyOf(grouped.values()));
+            String status = match.stockReady() ? "Stock ready" : match.missingTypes() == 0 ? "Needs vessel" : "Missing " + match.missingTypes() + (match.missingTypes() == 1 ? " type" : " types");
+            String note = match.stockReady() ? "Ready" : match.missingTypes() == 0 ? "Vessel" : "−" + match.missingTypes();
+            // Our drawer and notes own readiness. Empty display ingredients prevent the native book from
+            // silently re-matching against the full player inventory when the selected source is tray-only.
+            result.add(new BookPage(id, entry.result(), List.of(), List.of(), Component.literal(note), entry.station(), id));
+        }
+        if (favoritesOnly) for (String id : favorites) if (!published.containsKey(id)) {
+            result.add(new BookPage(id, new ItemStack(net.minecraft.world.item.Items.BARRIER), List.of(), List.of(), Component.literal("Recipe unavailable · remove this favorite if no longer needed"), "Unavailable", id));
+        }
+        if (result.isEmpty()) {
+            displayed = "";
+            emptyReason = favoritesOnly ? "No favorites yet. Choose a suggestion and select Favorite."
+                    : stock.isEmpty() ? "This source has no ingredients. Add items to the tray or choose Tray + inventory."
+                    : "No recipes match this stock and missing-ingredient limit. Add ingredients or increase the limit.";
+            var placeholder = new ItemStack(net.minecraft.world.item.Items.PAPER);
+            placeholder.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, Component.literal(favoritesOnly ? "No favorites" : "No suggestions"));
+            result.add(new BookPage(EMPTY, placeholder, List.of(), List.of(), Component.empty(), "Suggestions", EMPTY));
+        }
+        matches = Map.copyOf(published); requirements = Map.copyOf(publishedRequirements); pages = List.copyOf(result);
+    }
+
+    void action(String name, String recipe) {
+        CompoundTag payload = new CompoundTag(); payload.putLong(CookbookLogic.REVISION, view.state().data().getLong(CookbookLogic.REVISION));
+        if (recipe != null) payload.putString("recipe", recipe); view.sendAction(name, payload);
+    }
+    boolean isFavorite() { return CookbookLogic.favorites(view.state().data()).contains(displayed); }
+    boolean settingsReady() { return previousPreferences != null; }
+    void nextDetails() { detailPage = (detailPage + 1) % Math.max(1, detailPages); }
+    Component spokenRecipe() {
+        var match = matches.get(displayed); if (match == null) return Component.literal("That recipe is unavailable.");
+        var e = match.recipe(); StringBuilder text = new StringBuilder(e.result().getHoverName().getString()).append(". ").append(e.station()).append(e.flexible() ? ", flexible. " : ", normal. ");
+        for (var row : requirements.getOrDefault(displayed, List.of())) text.append(ingredientName(row.ingredient()).getString()).append(" times ").append(row.required()).append(row.missing() == 0 ? ": available. " : ": need " + row.missing() + " more. ");
+        text.append(match.vesselAvailable() ? "Vessel available or not required. " : "Serving vessel needed. ");
+        if (e.soupBase() != null) text.append("Soup base ").append(e.soupBase()).append(". ");
+        return Component.literal(text.append("The cooking station has not been checked. Inspecting does not cook or move items.").toString());
+    }
+    @Override public List<BookPage> pages(StationView ignored) { return pages; }
+    @Override public Object current(StationView ignored) {
+        if (pages.stream().anyMatch(page -> page.key().toString().equals(displayed))) return displayed;
+        return pages.isEmpty() ? null : pages.getFirst().key();
+    }
+    @Override public boolean followsCurrent() { return true; }
+    @Override public boolean openByDefault() { return true; }
+    @Override public boolean sorted() { return false; }
+    @Override public boolean marksReady() { return false; }
+    @Override public boolean listedAsLines() { return true; }
+    @Override public String memory() {
+        CompoundTag data = view.state().data();
+        String book = data.hasUUID("book_id") ? data.getUUID("book_id").toString() : session;
+        return "cookery_stock_aid:" + book + (Boolean.TRUE.equals(rememberAtOpen) ? "" : ":" + session);
+    }
+    @Override public BookPageDrawer drawer(BookPage page) { return (canvas, current) -> draw(canvas, current); }
+
+    private void draw(PageCanvas c, BookPage page) {
+        if (c.live()) {
+            String id = page.key().toString();
+            String current = id.equals(EMPTY) || (!matches.containsKey(id) && !CookbookLogic.favorites(view.state().data()).contains(id)) ? "" : id;
+            if (!displayed.equals(current)) { displayed = current; detailPage = 0; }
+        }
+        float x = c.left() + 3, width = c.width() - x - 4, scale = .62f * (previousPreferences == null ? 1 : previousPreferences.detailTextSize() / 100f), y = 4;
+        if (page.key().toString().equals(EMPTY)) {
+            c.wrapped(Component.literal(favoritesOnly ? "No favorites" : "No suggestions"), x, y, width, scale, 2);
+            c.wrapped(Component.literal(emptyReason), x, y + 17, width, scale, 8); return;
+        }
+        c.item(page.result(), x, y, 14); y += c.wrapped(page.result().getHoverName(), x + 17, y, width - 17, scale, 2) + 6;
+        var match = matches.get(page.key().toString());
+        if (match == null) { c.wrapped(Component.literal("Recipe unavailable after reload. You can remove the favorite; its ID is retained."), x, y, width, scale, 6); return; }
+        var entry = match.recipe();
+        String status = match.stockReady() ? "Stock ready" : match.missingTypes() == 0 ? "Needs vessel" : "Missing " + match.missingTypes() + (match.missingTypes() == 1 ? " type" : " types");
+        y += c.wrapped(Component.literal(entry.station() + " · " + (entry.flexible() ? "Flexible" : "Normal") + " · " + status), x, y, width, scale, 3) + 5;
+        float bottom = c.height() - 30;
+        int rows = Math.max(1, (int) ((bottom - y) / (12 * scale + 2)));
+        var lines = requirements.getOrDefault(page.key().toString(), List.of());
+        detailPages = Math.max(1, (lines.size() + rows - 1) / rows); detailPage = Math.min(detailPage, detailPages - 1);
+        for (int i = detailPage * rows; i < Math.min(lines.size(), (detailPage + 1) * rows); i++) {
+            var row = lines.get(i); Ingredient ingredient = row.ingredient(); ItemStack[] choices = ingredient.getItems();
+            if (choices.length > 0) c.item(choices[0], x, y, 8);
+            Component label = ingredientName(ingredient).copy().append(" ×" + row.required()).append(row.missing() == 0 ? " · available" : " · need " + row.missing() + " more");
+            c.tooltip(x, y, width, 10, List.of(label)); c.wrapped(label, x + 11, y, width - 11, scale, 1); y += 12 * scale + 2;
+        }
+        String vessel = entry.vessel().isEmpty() ? "No vessel required" : "Vessel: " + ingredientName(entry.vessel()).getString() + (match.vesselAvailable() ? " · available" : " · needed");
+        c.wrapped(Component.literal(vessel), x, c.height() - 27, width, scale * .9f, 2);
+        c.wrapped(Component.literal(entry.soupBase() == null ? "Wok not checked" : "Base: " + entry.soupBase() + " · station not checked"), x, c.height() - 13, width, scale * .8f, 2);
+    }
+    private static Component ingredientName(Ingredient ingredient) {
+        ItemStack[] choices = ingredient.getItems(); return choices.length == 0 ? Component.literal("Unavailable ingredient") : choices.length == 1 ? choices[0].getHoverName() : choices[0].getHoverName().copy().append(" or alternatives");
+    }
+    private static boolean sameStock(List<ItemStack> a, List<ItemStack> b) {
+        if (a.size() != b.size()) return false;
+        for (int i = 0; i < a.size(); i++) if (!ItemStack.matches(a.get(i), b.get(i))) return false; return true;
+    }
+}

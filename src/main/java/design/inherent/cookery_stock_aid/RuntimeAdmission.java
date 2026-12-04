@@ -12,9 +12,11 @@ final class RuntimeAdmission {
     private static final Pattern STABLE = Pattern.compile("(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)");
     private static final String COOKERY_SUFFIX = "-neoforge+mc1.21.1";
 
-    public record Contract(String provider, String kind, String baseline, String minimum, String ceiling) {
+    public record Contract(String provider, String kind, String baseline, String minimum, String ceiling, List<String> reviewedDevelopment) {
+        public Contract { reviewedDevelopment = List.copyOf(reviewedDevelopment); }
         public String window() {
-            return kind.equals("exact") ? "[" + minimum + "]" : "[" + minimum + "," + ceiling + ")";
+            return (kind.equals("exact") ? "[" + minimum + "]" : "[" + minimum + "," + ceiling + ") stable")
+                    + (reviewedDevelopment.isEmpty() ? "" : "; reviewed candidate " + String.join(", ", reviewedDevelopment));
         }
     }
 
@@ -34,8 +36,9 @@ final class RuntimeAdmission {
         }
         List<Contract> result = new ArrayList<>();
         for (String id : required(values, "providers").split(",")) {
+            String reviewed = values.getProperty(id + ".reviewedDevelopment", "");
             result.add(new Contract(id, required(values, id + ".kind"), required(values, id + ".baseline"),
-                    required(values, id + ".minimum"), values.getProperty(id + ".ceiling", "")));
+                    required(values, id + ".minimum"), values.getProperty(id + ".ceiling", ""), reviewed.isBlank() ? List.of() : List.of(reviewed.split(","))));
         }
         return List.copyOf(result);
     }
@@ -48,6 +51,7 @@ final class RuntimeAdmission {
 
     public static Decision evaluate(Contract c, String raw) {
         if (raw == null || raw.isBlank()) return new Decision(c, raw, State.REFUSED, "Required provider is missing.");
+        if (c.reviewedDevelopment().contains(raw)) return accepted(c, raw);
         if (c.kind().equals("exact")) {
             return raw.equals(c.minimum())
                     ? accepted(c, raw)
@@ -109,7 +113,7 @@ final class RuntimeAdmission {
                         .append(d.contract().baseline()).append(". ").append(d.reason());
             }
         }
-        return text.append("\nNo Stock-Aid book component was activated. Install the matching NeoForge 1.21.1 providers in the declared stable families (Diegesis beta.21 exactly), or restore the previous complete compatible tuple before the next launch. Keep game/loader libraries and saved data intact. Nothing was updated, disabled, or retried automatically.").toString();
+        return text.append("\nNo Stock-Aid book component was activated. Install the matching NeoForge 1.21.1 providers in the declared stable families or exact reviewed candidate (Diegesis beta.21 exactly), or restore the previous complete compatible tuple before the next launch. Keep game/loader libraries and saved data intact. Nothing was updated, disabled, or retried automatically.").toString();
     }
 
     private RuntimeAdmission() {}

@@ -1,6 +1,6 @@
 # Publishing
 
-There is no gameplay release yet. The development coordinate identifies a bootstrap, not a finished recipe book. Publication remains a deliberate maintainer action.
+There is no gameplay release yet. The current development coordinate identifies an unreleased held-book candidate, not a finished gameplay release. Publication remains a deliberate maintainer action.
 
 ## Checked-artifact promotion
 

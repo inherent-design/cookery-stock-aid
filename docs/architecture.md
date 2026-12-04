@@ -2,17 +2,17 @@
 
 ## Current baseline
 
-`StockAid` is the NeoForge entry point. It registers no items, stations, packets, recipe overrides, or client screens. `src/integrationContract` compiles selected upstream API calls but is excluded from the product and source JARs. The baseline is deliberately one native target rather than a copied multi-loader scaffold.
+`StockAid` checks mandatory runtime admission before registering `Cookbook`, its unstackable item, and the server-owned Diegesis station. Physical-client setup adds the public Diegesis scene/book interfaces and re:form preferences. No cooking override or new network channel is registered. `src/integrationContract` and the separate `src/nativeTest` mod are excluded from distributed product/source JARs.
 
-## Planned ownership
+## Ownership
 
-Cookery owns loaded recipes, native station matching, cooking, quality, and outputs. Stock-Aid will read those recipes to publish suggestions; it must not claim that a suggestion executed a native recipe. Normal/flex precedence and stockpot requirements remain visible.
+Cookery owns loaded recipes, native station matching, cooking, quality, and outputs. Stock-Aid reads those recipes to publish suggestions; it must not claim that a suggestion executed a native recipe. Normal/flex precedence and stockpot requirements remain visible.
 
-Diegesis owns the held station's slot transport, open/close lifecycle, and synchronized station state. Stock-Aid will supply its schema, rules, suggestion model, source selection, and favorites. Persistent mutations must use the public state API under that lifecycle. Do not save a second copy over an active station's state.
+Diegesis owns the held station's slot transport, open/close lifecycle, and synchronized station state. Stock-Aid supplies its schema, rules, cached suggestion model, source selection, and favorites. Persistent mutations must use the public state API under that lifecycle. Do not save a second copy over an active station's state.
 
 The server owns real item transfers and validates each command against the current player, book, source mode, recipe manager, and available stock. The client owns camera/book presentation and ephemeral interaction. An old suggestion is not authorization to move an item after inventory or recipes changed.
 
-Build a cached recipe index on recipe reload and immutable suggestions on relevant state changes. Render those published results; do not enumerate the recipe manager or invoke side effects during drawing. Cache identity must account for recipe reload, inventory/tray changes, source selection, and player/book replacement.
+The client rebuilds its index on recipe updates and republishes immutable suggestions on relevant stock, source, preference, or favorite changes. `IngredientAllocation` uses bounded bipartite allocation to minimize short ingredient types without spending an inventory unit twice. Flex input deduplicates item identity as Cookery does; serving vessels reserve separate physical units. The initial index covers the four normal/flex wok/stockpot types; other native processors remain pending coverage. Render the published results; do not enumerate the recipe manager or invoke side effects during drawing. Cache identity must account for recipe reload, inventory/tray changes, source selection, and player/book replacement.
 
 ## Lifecycle and failure
 
@@ -22,4 +22,4 @@ Keep payloads bounded, recipe references server-resolved, and client requests ef
 
 ## Configuration
 
-re:form supplies shared configuration forms, editing workflows, validation/review presentation, and retained drafts. Stock-Aid will declare actual settings and their existing file/native owner, then compose that form through the shared workflow. Do not add a parallel serializer or a second draft to make a screen work. Client presentation preferences must not grant authority to transfer items or change server recipe policy. No settings fields or configuration entry are registered in this baseline; the compile-only configuration probe uses an already-owned form rather than manufacturing a dummy setting.
+re:form supplies shared configuration forms, editing workflows, validation/review presentation, and retained drafts. Stock-Aid declares its actual client settings on one file owner and composes them through the shared workflow. Do not add a parallel serializer or a second draft to make a screen work. Client presentation preferences must not grant authority to transfer items or change server recipe policy. The actual client document declares the missing-type default, opening inventory drawer, remembered recipe, and detail text size. `ClientFileSettings` owns serialization, publication, and conditional saves; `ClientEditingWorkflow` owns the retained editor. Structured setting facts declare client applicability and actual immediate or view-reopen timing. Unknown/unavailable preferences do not become a hidden fallback configuration.

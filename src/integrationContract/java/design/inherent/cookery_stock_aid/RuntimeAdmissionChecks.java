@@ -14,16 +14,16 @@ public final class RuntimeAdmissionChecks {
         for (var c : contracts) expect(c, c.baseline(), RuntimeAdmission.State.BASELINE_VERSION);
         var reform = find(contracts, "reform");
         try {
-            var metadata = org.apache.maven.artifact.versioning.VersionRange.createFromVersionSpec("[0.5.0,0.6)");
-            if (!metadata.containsVersion(new org.apache.maven.artifact.versioning.DefaultArtifactVersion("0.6.0-beta.1"))) {
+            var metadata = org.apache.maven.artifact.versioning.VersionRange.createFromVersionSpec("[0.6.0-dev.1,0.7)");
+            if (!metadata.containsVersion(new org.apache.maven.artifact.versioning.DefaultArtifactVersion("0.7.0-beta.1"))) {
                 throw new AssertionError("Reassess the recorded Maven qualifier counterexample");
             }
             checks++;
         } catch (org.apache.maven.artifact.versioning.InvalidVersionSpecificationException failure) {
             throw new AssertionError(failure);
         }
-        for (String value : List.of("0.5.1", "0.5.99")) expect(reform, value, RuntimeAdmission.State.COMPATIBLE_ATTEMPT);
-        for (String value : List.of("0.4.2", "0.6.0", "0.6.0-beta.1", "0.5.1-dev.1", "0.5.1-rc.1", "0.5.1+unknown", "0.5", "99.0.0", "0.05.1")) {
+        for (String value : List.of("0.6.0", "0.6.1", "0.6.99")) expect(reform, value, RuntimeAdmission.State.COMPATIBLE_ATTEMPT);
+        for (String value : List.of("0.4.2", "0.5.0", "0.5.99", "0.7.0", "0.7.0-beta.1", "0.6.0-dev.0", "0.6.0-dev.2", "0.6.1-dev.1", "0.6.1-rc.1", "0.6.1+unknown", "0.6", "99.0.0", "0.06.1")) {
             expect(reform, value, RuntimeAdmission.State.REFUSED);
         }
         var cookery = find(contracts, "kaleidoscope_cookery");
@@ -49,12 +49,12 @@ public final class RuntimeAdmissionChecks {
 
         Map<String, String> installed = new HashMap<>();
         contracts.forEach(c -> installed.put(c.provider(), c.baseline()));
-        installed.put("reform", "0.6.0-beta.1");
+        installed.put("reform", "0.7.0-beta.1");
         installed.remove("diegesis");
         var decisions = RuntimeAdmission.inspect(contracts, installed);
         if (decisions.stream().filter(d -> !d.admitted()).count() != 2) throw new AssertionError("Mismatches were not aggregated");
         String report = RuntimeAdmission.refusal(decisions, "DEDICATED_SERVER");
-        for (String part : List.of("reform", "0.6.0-beta.1", "diegesis", "<missing>", "0.5.0", "DEDICATED_SERVER", "No Stock-Aid book component", "restore the previous")) {
+        for (String part : List.of("reform", "0.7.0-beta.1", "diegesis", "<missing>", "0.6.0-dev.1", "DEDICATED_SERVER", "No Stock-Aid book component", "restore the previous")) {
             if (!report.contains(part)) throw new AssertionError("Missing failure guidance: " + part);
         }
         checks += 2;

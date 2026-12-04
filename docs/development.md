@@ -4,6 +4,12 @@
 
 Install JDK 21, Python 3.11 or newer, and Git. The checked-in Wrapper uses Gradle 9.2.1 and verifies its distribution checksum. NeoForge ModDevGradle sets up the game toolchain. Dependencies download on the first build; use existing Gradle caches rather than copying another checkout or instance.
 
+The current development pin is a frozen private provider candidate. Obtain the reviewed Maven-layout repository named by `gradle/integrations.json`; its four pinned JAR/source/POM/module files are verified before resolution. Do not substitute a moving checkout or Maven Local. Set the project-specific property for this shell, or pass `-PstockAidReformRepository=/path/to/reviewed/repository` to each Gradle command. This selects inputs, not an installation or publication:
+
+```sh
+export ORG_GRADLE_PROJECT_stockAidReformRepository=/path/to/reviewed/repository
+```
+
 ```sh
 ./gradlew --no-daemon check build
 python3 tools/check_project.py
@@ -12,7 +18,7 @@ python3 -m unittest discover -s tools/tests -v
 
 On Windows use `gradlew.bat --no-daemon check build` from PowerShell. The integration contract is compiled during `check`, and coarse admission cases execute through Maven's actual version-range parser, alongside provider-aware runtime/refusal checks. Those probe classes must not enter the mod JAR. Artifacts are `build/libs/cookery-stock-aid-<version>.jar` and the corresponding `-sources.jar`.
 
-For native development use `./gradlew runClient` or `./gradlew runServer`. The first server run requires the usual deliberate EULA acceptance before hosting. Runs use ignored `runs/client` and `runs/server`; never point them at personal instances or worlds. The baseline adds no usable book, so opening a client is not required to establish this bootstrap's compile and packaging checks.
+For native development use `./gradlew runClient` or `./gradlew runServer`. The first server run requires the usual deliberate EULA acceptance before hosting. Runs use ignored `runs/client` and `runs/server`; never point them at personal instances or worlds. Compilation is not native book acceptance. `runGameTestServer` uses an owned generated test world and a separate excluded test mod. Its fake connection exercises actual server transfer/state code but does not prove real network or graphical input. `runNativeClient` is a bounded test-only journey using that same owned world through QuickPlay after moving it into `saves/world` and explicitly configuring the owned fixture's first-run options. Supply a fresh `-PstockAidNativeReport=<ignored-report-directory>`; the observer refuses an existing report. The default writer deliberately prepares its own test inventory, and `-PstockAidNativeReader=true` instead inspects the saved book without recreating it; it has an explicit stop marker and requires fresh desktop admission. Never select this observer for a personal world.
 
 ## Tools
 

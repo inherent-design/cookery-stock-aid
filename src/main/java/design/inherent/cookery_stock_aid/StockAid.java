@@ -11,7 +11,7 @@ import net.neoforged.fml.loading.FMLLoader;
 public final class StockAid {
     public static final String MOD_ID = "cookery_stock_aid";
 
-    public StockAid() {
+    public StockAid(net.neoforged.bus.api.IEventBus modBus, net.neoforged.fml.ModContainer container) {
         var installed = new HashMap<String, String>();
         ModList.get().getMods().forEach(mod -> installed.put(mod.getModId(), mod.getVersion().toString()));
         installed.put("fml", FMLLoader.versionInfo().fmlVersion());
@@ -21,6 +21,10 @@ public final class StockAid {
         }
         decisions.forEach(d -> LogUtils.getLogger().info("Stock-Aid dependency {} {}: {}. {}",
                 d.contract().provider(), d.installed(), d.state(), d.reason()));
-        LogUtils.getLogger().info("Cookery: Stock-Aid baseline loaded; recipe book is not implemented yet.");
+        Cookbook.register(modBus);
+        if (net.neoforged.fml.loading.FMLEnvironment.dist == net.neoforged.api.distmarker.Dist.CLIENT) {
+            design.inherent.cookery_stock_aid.client.CookbookClient.register(modBus, container);
+        }
+        LogUtils.getLogger().info("Cookery: Stock-Aid loaded; cookbook registration admitted.");
     }
 }

@@ -1,0 +1,146 @@
+package design.inherent.cookery_stock_aid.nativetest;
+
+import com.pockyl.diegesis.api.client.StationView;
+import com.pockyl.diegesis.impl.client.focus.FocusScreen;
+import design.inherent.cookery_stock_aid.Cookbook;
+import design.inherent.cookery_stock_aid.CookbookLogic;
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.world.item.Items;
+import org.lwjgl.glfw.GLFW;
+
+/** Excluded exact-beta observer. Coordinates come from native layout; input enters the actual root screen. */
+final class NativeCookbookJourney {
+    private static int phase, wait;
+    private static double[] tray;
+    private static String favorite;
+    private static StationView original;
+    private static final List<Map<String, Object>> observations = new ArrayList<>();
+
+    static boolean tick(StationView view, Map<String, Object> report) throws Exception {
+        var mc = Minecraft.getInstance();
+        if (++wait < 7) return false;
+        report.put("journeyPhase", phase); report.put("observations", observations);
+        if (phase == 0) {
+            require(mc.screen instanceof FocusScreen, "Original native FocusScreen");
+            original = view;
+            require(mc.player.getInventory().getItem(1).is(Items.EGG) && mc.player.getInventory().getItem(1).getCount() == 5, "Five starting eggs");
+            require(view.state().data().getString(CookbookLogic.SOURCE).equals("all"), "First-open inventory source");
+            var p = FocusScreen.slotCenter(1); require(p != null, "Native inventory slot visible");
+            click(mc.screen, p[0], p[1]); next("native_inventory_pickup_requested");
+        } else if (phase == 1) {
+            if (mc.player.inventoryMenu.getCarried().getCount() != 5) return false;
+            require(mc.player.inventoryMenu.getCarried().is(Items.EGG), "Actual carried eggs");
+            var node = view.node("tray_0").orElseThrow();
+            var point = com.pockyl.diegesis.impl.client.focus.Projector.toScreen(node.worldPosition());
+            observations.add(Map.of("name","native_projection_diagnostic","world",node.worldPosition().toString(),"projected",String.valueOf(point),"camera",com.pockyl.diegesis.impl.client.focus.Projector.camera().toString()));
+            require(point != null && point.x > 4 && point.x < mc.getWindow().getGuiScaledWidth()-4 && point.y > 60 && point.y < mc.getWindow().getGuiScaledHeight()-4, "Native projected tray is inside the usable scene");
+            tray = new double[]{point.x,point.y};
+            FocusScreen.forcedMouse = tray; next("five_eggs_carried");
+        } else if (phase == 2) {
+            mc.screen.mouseMoved(tray[0], tray[1]); require(view.node("tray_0").orElseThrow().isHovered(), "Actual native hit is the first tray slot"); click(mc.screen, tray[0], tray[1]); next("native_tray_drop_requested");
+        } else if (phase == 3) {
+            if (view.state().getItem(Cookbook.slot(0)).getCount() != 5) return false;
+            require(mc.player.inventoryMenu.getCarried().isEmpty() && mc.player.getInventory().getItem(1).isEmpty(), "Five eggs conserved after native transfer");
+            require(view.state().data().getString(CookbookLogic.SOURCE).equals("tray"), "Actual tray drop automatically selects tray only");
+            button("Tray only"); next("five_eggs_in_tray_auto_source");
+        } else if (phase == 4) {
+            if (!view.state().data().getString(CookbookLogic.SOURCE).equals("all")) return false;
+            button("Favorite"); next("explicit_inventory_source_restored");
+        } else if (phase == 5) {
+            var favorites = CookbookLogic.favorites(view.state().data()); if (favorites.isEmpty()) return false;
+            require(favorites.size() == 1, "One favorite created"); favorite = favorites.getFirst();
+            button("Settings"); next("favorite_saved_on_original_book");
+        } else if (phase == 6) {
+            if (mc.screen instanceof FocusScreen) return false;
+            require(mc.screen != null && mc.screen.getClass().getName().startsWith("design.inherent.reform."), "Actual re:form settings screen");
+            require(view == original && view.isFocused(), "Opening settings retains the original held station");
+            observations.add(Map.of("name", "settings_screen", "class", mc.screen.getClass().getName(), "title", mc.screen.getTitle().getString()));
+            net.minecraft.client.Screenshot.grab(java.nio.file.Path.of(System.getProperty("stockaid.reportRoot")).toFile(), "settings.png", mc.getMainRenderTarget(), ignored -> {});
+            mc.screen.onClose(); next("actual_settings_return_requested");
+        } else if (phase == 7) {
+            if (!(mc.screen instanceof FocusScreen)) return false;
+            require(view == original && view.state().getItem(Cookbook.slot(0)).getCount() == 5, "Settings return retains tray and session");
+            require(CookbookLogic.favorites(view.state().data()).equals(List.of(favorite)), "Favorite retained across settings child");
+            net.minecraft.client.Screenshot.grab(java.nio.file.Path.of(System.getProperty("stockaid.reportRoot")).toFile(), "tray.png", mc.getMainRenderTarget(), ignored -> {});
+            mc.screen.onClose(); next("settings_round_trip_same_session_and_close_requested");
+        } else if (phase == 9) {
+            require(view != original && view.isFocused(), "Reopened original book has a fresh native session");
+            if (view.state().getItem(Cookbook.slot(0)).getCount() != 5) return false;
+            require(view.state().data().getString(CookbookLogic.SOURCE).equals("all"), "Explicit source persists through actual native close/reopen");
+            require(CookbookLogic.favorites(view.state().data()).equals(List.of(favorite)), "Favorite survives actual native close/reopen");
+            require(mc.player.getInventory().getItem(1).isEmpty() && mc.player.inventoryMenu.getCarried().isEmpty(), "Native reopening did not duplicate eggs");
+            button("Return all to inventory"); next("actual_book_close_reopen_preserves_five_eggs_and_favorite");
+        } else if (phase == 10) {
+            if (!view.state().getItem(Cookbook.slot(0)).isEmpty()) return false;
+            require(mc.player.getInventory().getItem(1).is(Items.EGG) && mc.player.getInventory().getItem(1).getCount() == 5, "Return-all restores five eggs once");
+            require(mc.player.inventoryMenu.getCarried().isEmpty(), "No leftover cursor stack");
+            require(view.state().data().getString("result").equals("returned"), "Persistent return result");
+            require(CookbookLogic.favorites(view.state().data()).equals(List.of(favorite)), "Return-all preserves favorite");
+            next("native_return_all_conservation");
+            report.put("favorite", favorite);
+            var at = FocusScreen.slotCenter(1); click(mc.screen, at[0], at[1]);
+        } else if (phase == 11) {
+            if (mc.player.inventoryMenu.getCarried().getCount() != 5) return false;
+            var at = com.pockyl.diegesis.impl.client.focus.Projector.toScreen(view.node("tray_0").orElseThrow().worldPosition());
+            require(at != null, "Native tray projection for saved-book control"); tray = new double[]{at.x,at.y}; FocusScreen.forcedMouse=tray; next("native_five_eggs_picked_again_for_disk_save");
+        } else if (phase == 12) {
+            require(view.node("tray_0").orElseThrow().isHovered(), "Original tray hit before disk-save placement");
+            click(mc.screen,tray[0],tray[1]);next("native_disk_save_tray_drop_requested");
+        } else if (phase == 13) {
+            if (view.state().getItem(Cookbook.slot(0)).getCount() != 5) return false;
+            require(mc.player.getInventory().getItem(1).isEmpty() && mc.player.inventoryMenu.getCarried().isEmpty(), "Five eggs conserved before actual world save");
+            require(CookbookLogic.favorites(view.state().data()).equals(List.of(favorite)), "Favorite retained before actual world save");
+            report.put("savedBookId",view.state().data().getUUID("book_id").toString()); report.put("journeyPassed", true);next("five_tray_eggs_and_favorite_ready_for_normal_world_save"); return true;
+        }
+        if (wait > 300) throw new IllegalStateException("Journey phase " + phase + " timed out; " + view.state().data());
+        return false;
+    }
+
+    static boolean readerTick(StationView view, Map<String,Object> report) throws Exception {
+        var mc=Minecraft.getInstance();if(++wait<10)return false;
+        if(phase==0) {
+            require(view.state().getItem(Cookbook.slot(0)).is(Items.EGG) && view.state().getItem(Cookbook.slot(0)).getCount()==5,"Fresh JVM station restores five actual saved eggs");
+            require(mc.player.getInventory().getItem(1).isEmpty() && mc.player.inventoryMenu.getCarried().isEmpty(),"Fresh JVM does not duplicate stock");
+            require(view.state().data().getString(CookbookLogic.SOURCE).equals("tray"),"Fresh JVM retains saved tray source");
+            var f=CookbookLogic.favorites(view.state().data());require(f.equals(List.of("kaleidoscope_cookery:flex_pot/egg_fried_rice")),"Fresh JVM retains exact saved favorite");
+            report.put("savedBookId",view.state().data().getUUID("book_id").toString());report.put("favorite",f.getFirst());
+            button("Return all to inventory");next("fresh_jvm_saved_tray_source_favorite_qualified");
+        }else if(phase==1) {
+            if(!view.state().getItem(Cookbook.slot(0)).isEmpty())return false;
+            require(mc.player.getInventory().getItem(1).is(Items.EGG) && mc.player.getInventory().getItem(1).getCount()==5 && mc.player.inventoryMenu.getCarried().isEmpty(),"Fresh JVM actual root return conserves all five eggs");
+            next("fresh_jvm_native_return_all_conserves_five_eggs");report.put("observations",observations);report.put("freshReaderPassed",true);return true;
+        }
+        report.put("observations",observations);report.put("journeyPhase",phase);return false;
+    }
+    private static void next(String name) { observations.add(Map.of("name", name, "phase", phase)); phase++; wait = 0; }
+    private static void require(boolean condition, String message) { if (!condition) throw new IllegalStateException(message); }
+    private static void click(Screen screen, double x, double y) {
+        FocusScreen.forcedMouse = new double[]{x,y}; screen.mouseMoved(x,y); screen.mouseClicked(x,y,0); screen.mouseReleased(x,y,0);
+    }
+    private static void button(String label) throws Exception {
+        Field f = FocusScreen.class.getDeclaredField("overlay"); f.setAccessible(true); Object overlay = f.get(null);
+        require(overlay != null && overlay.getClass().getName().equals("design.inherent.cookery_stock_aid.client.CookbookControls"), "Own actual overlay");
+        Field b = overlay.getClass().getDeclaredField("buttons"); b.setAccessible(true);
+        for (Object value : (List<?>)b.get(overlay)) {
+            Button button = (Button)value;
+            if (button.getMessage().getString().equals(label)) {
+                require(button.active && button.visible, "Enabled actual " + label);
+                click(Minecraft.getInstance().screen, button.getX()+button.getWidth()/2.0, button.getY()+button.getHeight()/2.0); return;
+            }
+        }
+        throw new IllegalStateException("No actual control " + label);
+    }
+    static void closed(Map<String,Object> report) {
+        if (phase == 8 && Minecraft.getInstance().screen == null && ++wait > 12) {
+            NativeClientSmoke.requestUse(); next("native_close_acknowledged_and_reopen_use_requested");
+            report.put("journeyPhase", phase); report.put("observations", observations);
+        }
+    }
+    private NativeCookbookJourney() {}
+}

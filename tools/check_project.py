@@ -46,7 +46,7 @@ def check(root, artifacts=False):
     require(pins['reform']['versionId'] == properties['reform_version'], 're:form pin mismatch')
     for pin in pins.values():
         require(re.fullmatch('[0-9a-f]{64}', pin['sha256']), 'Invalid integration SHA-256')
-        require(pin['url'].startswith(('https://cdn.modrinth.com/',
+        require((pin['url'].startswith('staged-maven:') and pin.get('candidateProvenance', {}).get('repositoryProperty') == 'stockAidReformRepository') or pin['url'].startswith(('https://cdn.modrinth.com/',
                                       'https://github.com/mannie-exe/reform/releases/download/')),
                 'Unexpected binary provenance')
     for doc in [*root.glob('*.md'), *root.glob('docs/**/*.md')]:
@@ -66,7 +66,7 @@ def check(root, artifacts=False):
             with zipfile.ZipFile(path) as jar:
                 require(jar.testzip() is None, f'Corrupt archive: {path}')
                 names = jar.namelist()
-                require(not any('ApiContract' in n or 'DependencyAdmission' in n or 'RuntimeAdmissionChecks' in n for n in names),
+                require(not any('ApiContract' in n or 'DependencyAdmission' in n or 'RuntimeAdmissionChecks' in n or 'IngredientAllocationChecks' in n or '/nativetest/' in n for n in names),
                         'Integration probe leaked into product')
                 require(not any(n.startswith(('com/', 'net/')) or n.endswith('.jar') for n in names),
                         'Foreign classes or nested dependency JAR in product')
