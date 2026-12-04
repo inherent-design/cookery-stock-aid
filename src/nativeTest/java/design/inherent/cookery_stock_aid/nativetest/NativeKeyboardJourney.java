@@ -60,8 +60,13 @@ final class NativeKeyboardJourney {
             next("resized_action_bounds_and_focus_retained");
         } else if (phase == 5) {
             require(state.equals(view.state().save(mc.level.registryAccess())), "Traversal and settings inspection leave original book data unchanged");
-            press(GLFW.GLFW_KEY_ESCAPE, 0); next("native_escape_closes_book");
-        } else if (phase == 7) {
+            require(view.isInventoryOpen(), "Original opening preference pins the inventory drawer");
+            press(GLFW.GLFW_KEY_ESCAPE, 0); next("first_native_escape_unpins_inventory_drawer");
+        } else if (phase == 6) {
+            require(DiegesisClient.isStationScreen(mc.screen) && !view.isInventoryOpen(), "First Escape unpins the drawer while retaining the focused book");
+            require(state.equals(view.state().save(mc.level.registryAccess())), "Unpinning the drawer leaves book data unchanged");
+            press(GLFW.GLFW_KEY_ESCAPE, 0); next("second_native_escape_closes_book");
+        } else if (phase == 8) {
             if (view == original) return false;
             require(state.equals(view.state().save(mc.level.registryAccess())), "Escape and native reopen preserve the original book state");
             require(mc.player.getInventory().getItem(1).getCount() == 5 && mc.player.inventoryMenu.getCarried().isEmpty(), "Keyboard-only journey preserves fixture items and empty cursor");
@@ -71,7 +76,7 @@ final class NativeKeyboardJourney {
     }
 
     static void closed() {
-        if (phase == 6 && Minecraft.getInstance().screen == null && ++wait > 12) {
+        if (phase == 7 && Minecraft.getInstance().screen == null && ++wait > 12) {
             NativeClientSmoke.requestUse(); next("native_use_after_escape");
         }
     }
