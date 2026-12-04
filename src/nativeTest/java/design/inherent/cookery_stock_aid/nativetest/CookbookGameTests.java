@@ -247,4 +247,34 @@ public final class CookbookGameTests {
         h.assertTrue(match.missingTypes() == 1 && match.matchedUnits() == 1, "Flex deduplicates item identity, not recipe requirements");
         h.succeed();
     }
+
+    /** Observational timing on real loaded predicates; this is not a universal performance threshold. */
+    @GameTest(template = "empty") public static void loadedCatalogCostObservation(GameTestHelper h) {
+        long start = System.nanoTime();
+        var entries = RecipeCatalog.read(h.getLevel().getRecipeManager(), h.getLevel().registryAccess());
+        double indexMillis = (System.nanoTime() - start) / 1_000_000.0;
+        var recipe = entries.stream().max(java.util.Comparator.comparingLong(e -> java.util.Arrays.stream(e.groups()).distinct().count())).orElseThrow();
+        var kinds = new java.util.ArrayList<ItemStack>();
+        for (var ingredient : recipe.ingredients()) {
+            var alternatives = ingredient.getItems();
+            if (alternatives.length > 0) kinds.add(alternatives[0].copy());
+        }
+        if (!recipe.vessel().isEmpty() && recipe.vessel().getItems().length > 0) kinds.add(recipe.vessel().getItems()[0].copy());
+        h.assertTrue(!kinds.isEmpty(), "Loaded maximum-kind recipe supplies real sample items");
+        // Thirty-five ordinary slots plus offhand; the held cookbook occupies the other storage slot.
+        var stock = new java.util.ArrayList<ItemStack>();
+        for (int i = 0; i < 36; i++) {
+            var item = kinds.get(i % kinds.size()); stock.add(item.copyWithCount(item.getMaxStackSize()));
+        }
+        var samples = new java.util.ArrayList<java.util.Map<String,Object>>();
+        for (int limit = 0; limit <= 3; limit++) {
+            start = System.nanoTime(); var suggestions = RecipeCatalog.suggestions(entries, stock, limit);
+            samples.add(java.util.Map.of("missingLimit", limit, "elapsedMillis", (System.nanoTime() - start) / 1_000_000.0, "suggestions", suggestions.size()));
+        }
+        var observation = java.util.Map.of("indexedRecipes", entries.size(), "indexMillis", indexMillis,
+                "sampleRecipe", recipe.id().toString(), "sampleKinds", kinds.size(), "stockSlots", stock.size(),
+                "samples", samples, "scope", "One headless loaded-catalog sample; no client-cache/frame-rate or universal budget claim");
+        com.mojang.logging.LogUtils.getLogger().info("Stock-Aid catalog cost: {}", new com.google.gson.Gson().toJson(observation));
+        h.succeed();
+    }
 }

@@ -46,6 +46,8 @@ Markdown formatting is `dprint fmt`; prose stays unwrapped. Keep Java consistent
 
 Keep generated caches, downloads, reports, and fixtures in ignored build/run directories. Reuse warm tooling and small inputs. Preserve source, accepted evidence, active operations, and personal data. A directory being ignored does not make it disposable while another reader still needs it.
 
+The existing GameTest suite includes an observational catalog-cost diagnostic. It indexes actual loaded Cookery recipes, builds a legal 36-slot stock sample from a loaded recipe, and records matching time for limits zero through three. It changes no player inventory and sets no universal timing threshold. Read the profile and host conditions with the measurements; this is neither a client-cache benchmark nor proof of performance for a different pack.
+
 ## Documentation and commits
 
 Follow [Contributing](../CONTRIBUTING.md). Keep current guides independent of personal task stores. Record actual commands and tested revisions in verification, with source/build/native/visual limits. Generate release notes with git-cliff from Conventional Commits rather than maintaining a second hand-written history.

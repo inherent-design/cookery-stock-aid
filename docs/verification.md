@@ -58,6 +58,12 @@ The original overlay hid the confirmed return result behind its preferences warn
 
 The complete retry journey remains red for an independently confirmed provider workflow gap: an admitted click on the visible Home document card reports Malformed JSON document and stays on Home, without reaching a Retry control. Two earlier test attempts did not record enough targeting detail; the retained discriminator records the actual card bounds, root click, notice, and selected Home key. The provider confirms that unavailable navigation is refused before its declared Retry body can mount. A standalone file-settings screen has a recovery entry, but Stock-Aid has not replaced its selected workflow with a parallel editor. A new provider candidate is being prepared separately; the frozen input and existing playtest candidate remain unchanged. Full retry, repaired-source publication, and the resulting combined candidate still require qualification.
 
+## Catalog cost observation
+
+An additional headless diagnostic reads the actual 375-recipe Cookery index and uses 36 legal food-stock slots, representing 35 ordinary slots plus offhand while holding the cookbook. The sample items come from a loaded recipe selected for its ingredient-group count. In this run, the index pass took about 1 ms, and each complete query for missing limits zero through three took about 10–13 ms. The complete ten-test server command exits normally. Raw timings, sample recipe, stock-slot count, result counts, and source identity are retained with the run.
+
+This is one observed server-side profile with the selected dependencies. It does not establish client-cache cost, frame rate, every inventory/predicate combination, larger pack behavior, or a universal time budget. The diagnostic deliberately records measurements without an arbitrary timing assertion. The source still avoids recipe-manager enumeration during drawing and skips unchanged publications; their full client performance remains unmeasured. No matcher, cache, or product behavior changed for this diagnostic.
+
 ## Local bootstrap checks
 
 The development baseline was checked on macOS with JDK 21, Gradle 9.2.1, and the exact dependency pins in [integration](integration.md). The following completed successfully:
