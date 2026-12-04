@@ -6,9 +6,11 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import org.lwjgl.glfw.GLFW;
 
 /** Compact native controls over the existing book and server commands; menus own no separate draft. */
@@ -110,7 +112,9 @@ final class CookbookControls implements ScreenOverlay {
             List<String> labels = List.of("Filters", source.favoritesOnly ? "Show suggestions" : "Show favorites", source.isFavorite() ? "Remove favorite" : "Favorite recipe", "Actions");
             int x = 9, y = 9;
             for (int i = 0; i < labels.size(); i++) {
-                String label = labels.get(i); int measured = Math.min(Math.max(60, mc.font.width(label) + 16), width - 18);
+                String label = labels.get(i);
+                boolean icon = i == 0 || i == 1 && !source.favoritesOnly || i == 2;
+                int measured = Math.min(Math.max(60, mc.font.width(label) + 16 + (icon ? 16 : 0)), width - 18);
                 if (x + measured > width - 9) { x = 9; y += 24; }
                 switch (i) {
                     case 0 -> add("filters", label, x, y, measured, () -> toggle(Menu.FILTERS));
@@ -151,9 +155,39 @@ final class CookbookControls implements ScreenOverlay {
         }
     }
     private void add(String id, String label, int x, int y, int w, Runnable action) {
-        Button b = Button.builder(Component.literal(label), ignored -> { if (!closed && source.view.isFocused()) action.run(); }).bounds(x, y, w, 20).build();
+        String icon = switch (id) {
+            case "filters" -> "filters";
+            case "favorites" -> source.favoritesOnly ? null : "favorites";
+            case "favorite" -> source.isFavorite() ? "favorite-on" : "favorite-off";
+            case "tray" -> "tray";
+            case "all" -> "inventory";
+            case "details" -> "recipe-details";
+            case "read" -> "read-recipe";
+            case "return" -> "return-all-to-inventory";
+            case "settings" -> "settings";
+            default -> null;
+        };
+        var builder = Button.builder(Component.literal(label), ignored -> { if (!closed && source.view.isFocused()) action.run(); }).bounds(x, y, w, 20);
+        Button b = icon == null ? builder.build() : builder.build(value -> new IconButton(value, icon));
         b.setTooltip(Tooltip.create(Component.literal(id.equals("filters") ? "Choose Auto or a manual source and a missing-type limit. Tab moves between controls; Escape dismisses the menu." : label)));
         buttons.add(b); ids.add(id);
+    }
+    /** Native button background, input and narration; only its label layout gains an optional glyph. */
+    private static final class IconButton extends Button {
+        private final ResourceLocation icon;
+        IconButton(Button.Builder builder, String name) {
+            super(builder);
+            icon = ResourceLocation.fromNamespaceAndPath("cookery_stock_aid", "textures/gui/icons/" + name + ".png");
+        }
+        @Override public void renderString(GuiGraphics graphics, Font font, int color) {
+            // At very narrow widths the action text has priority over decorative artwork.
+            if (getWidth() < 40) { super.renderString(graphics, font, color); return; }
+            graphics.setColor((color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f, (color >>> 24) / 255f);
+            try {
+                graphics.blit(icon, getX() + 5, getY() + (getHeight() - 12) / 2, 0, 0, 12, 12, 12, 12);
+            } finally { graphics.setColor(1, 1, 1, 1); }
+            renderScrollingString(graphics, font, getMessage(), getX() + 21, getY(), getX() + getWidth() - 5, getY() + getHeight(), color);
+        }
     }
     private String feedback() {
         String outcome = source.view.state().data().getString("message");

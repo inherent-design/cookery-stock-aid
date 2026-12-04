@@ -57,6 +57,15 @@ def check(root, artifacts=False):
                 continue
             require(not Path(target).is_absolute(), f'{doc.name}: machine-local link')
             require((doc.parent / unquote(target)).exists(), f'{doc.name}: missing link {link}')
+    icon_root = root / 'src/main/resources/assets/cookery_stock_aid/textures/gui/icons'
+    if icon_root.exists():
+        icon_manifest = json.loads((icon_root / 'provenance.json').read_text(encoding='utf-8'))
+        require(icon_manifest['license'] == 'Apache-2.0', 'Reviewed icon license changed')
+        require((icon_root / 'LICENSE').read_bytes() == (root / 'LICENSE').read_bytes(), 'Icon license missing or changed')
+        require((icon_root / 'NOTICE').is_file(), 'Original icon notice missing')
+        for icon in icon_manifest['icons']:
+            require(hashlib.sha256((icon_root / icon['file']).read_bytes()).hexdigest() == icon['sha256'],
+                    f'Reviewed icon bytes changed: {icon["id"]}')
     if artifacts:
         stem = f"cookery-stock-aid-{properties['mod_version']}"
         product = root / f'build/libs/{stem}.jar'
@@ -71,6 +80,10 @@ def check(root, artifacts=False):
                 require(not any(n.startswith(('com/', 'net/')) or n.endswith('.jar') for n in names),
                         'Foreign classes or nested dependency JAR in product')
                 if path == product:
+                    if icon_root.exists():
+                        for asset in icon_root.iterdir():
+                            require(jar.read('assets/cookery_stock_aid/textures/gui/icons/' + asset.name) == asset.read_bytes(),
+                                    f'Packaged icon/provenance differs: {asset.name}')
                     require('design/inherent/cookery_stock_aid/StockAid.class' in names, 'Entrypoint missing')
                     require(jar.read('META-INF/neoforge.mods.toml').decode() == raw, 'Packaged metadata mismatch')
                     require(jar.read('LICENSE') == (root / 'LICENSE').read_bytes(), 'License missing or changed')

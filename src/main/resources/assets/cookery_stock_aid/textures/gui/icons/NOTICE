@@ -1,0 +1,20 @@
+re:form
+Copyright 2026 inherent.design contributors
+
+Current project code is licensed under the Apache License, Version 2.0 in LICENSE.
+Published re:form 0.1.0 retains its original MIT license and immutable artifacts.
+
+Measured form geometry, section navigation, the native form panel, and control sizing include
+code originally released under MIT. Copyright 2026 inherent.design contributors.
+These owned source adaptations are included under Apache-2.0 with the same copyright
+holder's authorization. Third-party code and licenses retain their original owners and terms.
+
+The Gradle wrapper scripts and JAR are Gradle build tooling, distributed under
+Apache License 2.0. See LICENSE-GRADLE.txt. They are not mod runtime code.
+
+Minecraft, NeoForge, Fabric Loader/API, DataFixerUpper, Gson, Brigadier and other platform libraries
+retain their upstream licenses. They are resolved as dependencies, not copied
+into the installable mod. JUnit, jqwik, Spotless, Google Java Format and dprint
+are build/test tools, not mod runtime content.
+
+Design references do not grant permission to redistribute third-party code or assets.

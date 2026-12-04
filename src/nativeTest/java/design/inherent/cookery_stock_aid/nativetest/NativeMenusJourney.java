@@ -29,10 +29,17 @@ final class NativeMenusJourney {
             require(CookbookLogic.sourceMode(view.state().data()).equals("auto"), "New book defaults to Auto");
             require(CookbookPreferences.current().orElseThrow().missingTypes() == 1, "Owned fixture defaults to missing one");
             require(buttons().size() == 4, "Only four main actions remain visible");
+            verifyIconResources(report);
+            require(icon("Filters").endsWith("/filters.png") && icon("Show favorites").endsWith("/favorites.png")
+                    && icon("Favorite recipe").endsWith("/favorite-off.png"), "Actual toolbar separates filters, collection and recipe toggle glyphs");
             originalScale = mc.options.guiScale().get();
             press(GLFW.GLFW_KEY_TAB, GLFW.GLFW_MOD_SHIFT); require(focused().equals("Actions"), "Initial reverse Tab reaches final main action");
             press(GLFW.GLFW_KEY_ENTER, 0); next("default_auto_one_and_keyboard_action_menu");
         } else if (phase == 1) {
+            require(icon("Read recipe").endsWith("/read-recipe.png") && icon("Return all to inventory").endsWith("/return-all-to-inventory.png")
+                    && icon("Settings").endsWith("/settings.png"), "Original action controls retain distinct labelled glyphs");
+            report.put("actionIconStates", buttons().stream().map(b -> Map.of("label", b.getMessage().getString(), "active", b.active, "color", b.getFGColor())).toList());
+            capture("actions.png");
             require(focused().equals("Read recipe"), "Action menu focuses first enabled recipe action, not Return all");
             press(GLFW.GLFW_KEY_TAB, 0); require(focused().equals("Return all to inventory"), "Keyboard can reach item recovery");
             press(GLFW.GLFW_KEY_TAB, 0); require(focused().equals("Settings"), "Keyboard can reach Settings");
@@ -46,6 +53,8 @@ final class NativeMenusJourney {
             press(GLFW.GLFW_KEY_TAB, 0); require(focused().equals("Filters"), "Main traversal wraps to Filters");
             press(GLFW.GLFW_KEY_ENTER, 0);
             require(has("Auto (selected)") && has("Up to 1 (selected)"), "Filter menu visibly identifies Auto and missing-one defaults");
+            require(icon("Tray only").endsWith("/tray.png") && icon("Tray + inventory").endsWith("/inventory.png")
+                    && icon("Auto (selected)").isEmpty(), "Source artwork supplements explicit source labels without inventing an Auto symbol");
             capture("filters.png"); NativeCookbookJourney.button("Tray only"); next("explicit_manual_source_selected");
         } else if (phase == 4) {
             if (!CookbookLogic.sourceMode(view.state().data()).equals("tray")) return false;
@@ -80,6 +89,7 @@ final class NativeMenusJourney {
             NativeCookbookJourney.button("Show favorites"); next("original_favorite_soup_publication");
         } else if (phase == 9) {
             if (!field(source(),"displayed").equals("kaleidoscope_cookery:stockpot/beef_meatball_soup")) return false;
+            require(icon("Remove favorite").endsWith("/favorite-on.png") && icon("Show suggestions").isEmpty(), "Filled favorite and suggestions preserve distinct meanings");
             Object source=source(); var spoken=source.getClass().getDeclaredMethod("spokenRecipe");spoken.setAccessible(true);
             String narration=((Component)spoken.invoke(source)).getString();
             require(!narration.toLowerCase().contains("not been checked") && !narration.toLowerCase().contains("not checked"), "No station disclaimer in recipe narration");
@@ -101,6 +111,35 @@ final class NativeMenusJourney {
         return false;
     }
     private static Object overlay()throws Exception {Field f=FocusScreen.class.getDeclaredField("overlay");f.setAccessible(true);return f.get(null);}
+    private static String icon(String label)throws Exception {
+        Button button=buttons().stream().filter(b->b.getMessage().getString().equals(label)).findFirst().orElseThrow();
+        if(button.getClass()==Button.class)return "";
+        require(button.getWidth()>=Minecraft.getInstance().font.width(button.getMessage())+26,"Native glyph and complete label have separate space: "+label);
+        return field(button,"icon").toString();
+    }
+    private static void verifyIconResources(Map<String,Object> report)throws Exception {
+        var resources=Minecraft.getInstance().getResourceManager();
+        var prefix="textures/gui/icons/";
+        var id=net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("cookery_stock_aid",prefix+"provenance.json");
+        try(var reader=resources.openAsReader(id)) {
+            var manifest=com.google.gson.JsonParser.parseReader(reader).getAsJsonObject();
+            List<String> decoded=new ArrayList<>();
+            for(var value:manifest.getAsJsonArray("icons")) {
+                var icon=value.getAsJsonObject();var name=icon.get("file").getAsString();
+                try(var input=resources.open(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("cookery_stock_aid",prefix+name));
+                    var image=com.mojang.blaze3d.platform.NativeImage.read(input)) {
+                    require(image.getWidth()==12 && image.getHeight()==12,"Native action PNG retains12px dimensions: "+name);
+                    var rows=icon.getAsJsonArray("rows");
+                    for(int y=0;y<12;y++)for(int x=0;x<12;x++) {
+                        int pixel=image.getPixelRGBA(x,y);boolean filled=rows.get(y).getAsString().charAt(x)=='1';
+                        require(filled ? pixel==-1 : (pixel>>>24)==0,"Native decoded pixels equal reviewed rows: "+name);
+                    }
+                    decoded.add(name);
+                }
+            }
+            require(decoded.size()==10,"All ten reviewed action/source resources decoded");report.put("nativeDecodedIcons",decoded);
+        }
+    }
     private static Object source()throws Exception {return field(overlay(),"source");}
     private static Object field(Object object,String name)throws Exception {Field f=object.getClass().getDeclaredField(name);f.setAccessible(true);return f.get(object);}
     @SuppressWarnings("unchecked") private static List<Button> buttons()throws Exception {return (List<Button>)field(overlay(),"buttons");}
