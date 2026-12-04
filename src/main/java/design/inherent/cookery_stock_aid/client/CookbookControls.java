@@ -47,7 +47,12 @@ final class CookbookControls implements ScreenOverlay {
     boolean key(int key, int modifiers) {
         if (closed || !source.view.isFocused()) return false;
         update();
-        if (key == GLFW.GLFW_KEY_TAB) { setFocus(Math.floorMod(focus + ((modifiers & GLFW.GLFW_MOD_SHIFT) != 0 ? -1 : 1), buttons.size())); return true; }
+        if (key == GLFW.GLFW_KEY_TAB) {
+            boolean reverse = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
+            setFocus(focus < 0 ? (reverse ? buttons.size() - 1 : 0)
+                    : Math.floorMod(focus + (reverse ? -1 : 1), buttons.size()));
+            return true;
+        }
         if (focus >= 0 && (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER || key == GLFW.GLFW_KEY_SPACE)) {
             Button button = buttons.get(focus); if (button.active) button.onPress(); return true;
         }
