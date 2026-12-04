@@ -248,6 +248,49 @@ public final class CookbookGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty") public static void loadedStockpotNormalFlexAndNearMatches(GameTestHelper h) {
+        var level = h.getLevel(); var manager = level.getRecipeManager();
+        var entries = RecipeCatalog.read(manager, level.registryAccess());
+        var normal = entries.stream().filter(e -> e.id().toString().equals("kaleidoscope_cookery:stockpot/beef_meatball_soup")).findFirst().orElseThrow();
+        var flex = entries.stream().filter(e -> e.id().toString().equals("kaleidoscope_cookery:flex_stockpot/beef_meatball_soup")).findFirst().orElseThrow();
+        var actualNormal = (com.github.ysbbbbbb.kaleidoscopecookery.crafting.recipe.StockpotRecipe) manager.byKey(normal.id()).orElseThrow().value();
+        var actualFlex = (com.github.ysbbbbbb.kaleidoscopecookery.crafting.recipe.FlexStockpotRecipe) manager.byKey(flex.id()).orElseThrow().value();
+        h.assertTrue(normal.ingredients().size() == 5 && flex.ingredients().size() == 2, "Loaded normal stockpot repeats two meatballs and three tagged lettuces; flex has two distinct requirements");
+        var meatball = normal.ingredients().getFirst().getItems()[0].copyWithCount(1);
+        var lettuce = normal.ingredients().get(2).getItems()[0].copyWithCount(1);
+        h.assertTrue(normal.ingredients().get(2).test(lettuce) && flex.ingredients().get(1).test(lettuce), "Both original tag predicates accept the loaded lettuce sample");
+        h.assertTrue(!normal.vessel().isEmpty() && !flex.vessel().isEmpty(), "Loaded soup pair declares serving vessels separately");
+        var vessel = normal.vessel().getItems()[0].copyWithCount(1);
+        var sparse = List.of(meatball, lettuce, vessel);
+        var normalSparse = RecipeCatalog.match(normal, sparse);
+        h.assertTrue(normalSparse.missingTypes() == 2 && normalSparse.matchedUnits() == 2
+                && java.util.Arrays.stream(normalSparse.missingByPosition()).sum() == 3,
+                "One meatball and one lettuce leave two short types and three missing units");
+        h.assertTrue(RecipeCatalog.match(flex, sparse).stockReady(), "Same stock and separate vessel satisfy flex discovery");
+        var one = RecipeCatalog.suggestions(List.of(normal, flex), sparse, 1);
+        var two = RecipeCatalog.suggestions(List.of(normal, flex), sparse, 2);
+        h.assertTrue(one.size() == 1 && one.getFirst().recipe().id().equals(flex.id()), "Missing-one filter excludes the two-short normal variant");
+        h.assertTrue(two.size() == 2 && two.getFirst().recipe().id().equals(flex.id()) && two.getLast().recipe().id().equals(normal.id()), "Missing-two filter includes the normal variant after the stock-ready flex variant");
+        var sparseInput = net.minecraft.core.NonNullList.withSize(9, ItemStack.EMPTY);
+        sparseInput.set(0, meatball.copy()); sparseInput.set(1, lettuce.copy());
+        var input = new com.github.ysbbbbbb.kaleidoscopecookery.crafting.container.StockpotInput(sparseInput, actualNormal.soupBase());
+        h.assertTrue(!actualNormal.matches(input, level) && actualFlex.matches(input, level), "Discovery shortage agrees with the original normal/flex stockpot matchers");
+        var fullStock = List.of(meatball.copyWithCount(2), lettuce.copyWithCount(3), vessel);
+        h.assertTrue(RecipeCatalog.match(normal, fullStock).stockReady(), "Two meatballs, three tagged lettuces and a separate vessel satisfy normal stock discovery");
+        var fullInputs = net.minecraft.core.NonNullList.withSize(9, ItemStack.EMPTY);
+        fullInputs.set(0, meatball.copy()); fullInputs.set(1, meatball.copy());
+        for (int i = 2; i < 5; i++) fullInputs.set(i, lettuce.copy());
+        var correct = new com.github.ysbbbbbb.kaleidoscopecookery.crafting.container.StockpotInput(fullInputs, actualNormal.soupBase());
+        h.assertTrue(actualNormal.matches(correct, level) && actualFlex.matches(correct, level), "Original native matchers accept the full ingredient stock with their declared base");
+        h.assertTrue(normal.soupBase().equals(actualNormal.soupBase()) && flex.soupBase().equals(actualFlex.soupBase()), "Discovery retains each original soup-base identity");
+        var wrongBase = net.minecraft.resources.ResourceLocation.parse(actualNormal.soupBase().toString().equals("minecraft:water") ? "minecraft:lava" : "minecraft:water");
+        var wrong = new com.github.ysbbbbbb.kaleidoscopecookery.crafting.container.StockpotInput(fullInputs, wrongBase);
+        h.assertTrue(!actualNormal.matches(wrong, level) && !actualFlex.matches(wrong, level), "Native cooking still refuses the wrong soup base even when discovery stock is ready");
+        h.assertTrue(!RecipeCatalog.match(normal, List.of(meatball.copyWithCount(2), lettuce.copyWithCount(3))).stockReady(), "Ingredient readiness does not replace the separate serving vessel");
+        h.assertTrue(RecipeCatalog.suggestions(List.of(normal, flex), List.of(vessel), 3).isEmpty(), "A vessel alone does not create unrelated soup suggestions");
+        h.succeed();
+    }
+
     /** Observational timing on real loaded predicates; this is not a universal performance threshold. */
     @GameTest(template = "empty") public static void loadedCatalogCostObservation(GameTestHelper h) {
         long start = System.nanoTime();
