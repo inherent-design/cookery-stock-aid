@@ -92,6 +92,29 @@ neoForge {
             jvmArgument '-Xmx2G'
             disableIdeRun()
         }
+        nativeRemoteServer {
+            server()
+            gameDirectory = file('runs/remote-server')
+            programArgument '--nogui'
+            systemProperty 'stockaid.remoteObserver', 'true'
+            systemProperty 'stockaid.fixtureRoot', file('runs/remote-server').absolutePath
+            systemProperty 'stockaid.reportRoot', file(providers.gradleProperty('stockAidRemoteReport').getOrElse('.cache/remote1/server')).absolutePath
+            jvmArgument '-Xmx2G'
+            disableIdeRun()
+        }
+        nativeRemoteClient {
+            client()
+            gameDirectory = file('runs/remote-client')
+            programArguments.addAll '--username', 'StockAidNet', '--quickPlayMultiplayer',
+                    '127.0.0.1:' + providers.gradleProperty('stockAidRemotePort').getOrElse('25687')
+            systemProperty 'stockaid.nativeObserver', 'true'
+            systemProperty 'stockaid.remoteObserver', 'true'
+            systemProperty 'stockaid.nativeReader', providers.gradleProperty('stockAidNativeReader').getOrElse('false')
+            systemProperty 'stockaid.fixtureRoot', file('runs/remote-client').absolutePath
+            systemProperty 'stockaid.reportRoot', file(providers.gradleProperty('stockAidNativeReport').getOrElse('.cache/remote1/client')).absolutePath
+            jvmArgument '-Xmx2G'
+            disableIdeRun()
+        }
     }
     mods {
         cookery_stock_aid { sourceSet(sourceSets.main) }

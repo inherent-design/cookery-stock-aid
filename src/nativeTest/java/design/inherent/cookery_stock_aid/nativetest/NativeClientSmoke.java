@@ -43,7 +43,13 @@ public final class NativeClientSmoke {
             if (Files.exists(root.resolve("stop-request"))) throw new IllegalStateException("Desktop/resource admission was withdrawn");
             if ((System.nanoTime() - STARTED) / 1_000_000_000L > 100) throw new IllegalStateException("Native smoke deadline reached; current screen=" + (mc.screen == null ? "none" : mc.screen.getClass().getName()));
             var server = mc.getSingleplayerServer();
-            if (server == null || mc.player == null || mc.level == null) return;
+            boolean remote = Boolean.getBoolean("stockaid.remoteObserver");
+            if ((!remote && server == null) || mc.player == null || mc.level == null) return;
+            if (remote && !prepared) {
+                if (!mc.player.getMainHandItem().is(Cookbook.ITEM)) return;
+                if (server != null || mc.getCurrentServer() == null || !mc.getCurrentServer().ip.startsWith("127.0.0.1:")) throw new IllegalStateException("Remote fixture requires the explicit loopback dedicated server");
+                prepared = true; REPORT.put("dedicatedRemote", true); REPORT.put("endpoint", mc.getCurrentServer().ip); write();
+            }
             String scenario=System.getProperty("stockaid.nativeScenario","book");
             if(!prepared && scenario.equals("settingsReader")) {if(!mc.player.getMainHandItem().is(Cookbook.ITEM))return;prepared=true;}
             if (!prepared && Boolean.getBoolean("stockaid.nativeReader")) {
