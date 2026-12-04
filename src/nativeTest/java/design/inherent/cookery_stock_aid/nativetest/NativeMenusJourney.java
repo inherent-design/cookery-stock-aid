@@ -71,10 +71,14 @@ final class NativeMenusJourney {
             mc.options.guiScale().set(originalScale); mc.resizeDisplay(); next("native_reflow_focus_bounds_pass");
         } else if (phase == 7) {
             FocusScreen.forcedMouse = new double[]{9,150}; mc.screen.mouseMoved(9,150); mc.screen.mouseClicked(9,150,0); mc.screen.mouseReleased(9,150,0);
-            require(menu().equals("NONE") && focused().equals("Filters"), "Outside click dismisses menu before a book action");
+            report.put("outsideClickImmediate", Map.of("menu",menu(),"focusedNativeButton",focused(),"retainedFocusIdentity",field(overlay(),"focus")));
+            require(menu().equals("NONE") && field(overlay(),"focus").equals("filters"), "Outside click dismisses menu and retains trigger identity before the next render");
+            next("outside_click_dispatched_before_native_layout_refresh");
+        } else if (phase == 8) {
+            require(menu().equals("NONE") && focused().equals("Filters"), "Next native frame restores actual trigger focus after outside dismissal");
             require(mc.player.getInventory().getItem(1).getCount()==5 && mc.player.inventoryMenu.getCarried().isEmpty(), "Dismissal leaves all five eggs and empty cursor");
             NativeCookbookJourney.button("Show favorites"); next("original_favorite_soup_publication");
-        } else if (phase == 8) {
+        } else if (phase == 9) {
             if (!field(source(),"displayed").equals("kaleidoscope_cookery:stockpot/beef_meatball_soup")) return false;
             Object source=source(); var spoken=source.getClass().getDeclaredMethod("spokenRecipe");spoken.setAccessible(true);
             String narration=((Component)spoken.invoke(source)).getString();
