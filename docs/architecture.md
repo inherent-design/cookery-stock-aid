@@ -1,6 +1,6 @@
 # Architecture
 
-## Current baseline
+## Runtime
 
 `StockAid` checks mandatory runtime admission before registering `Cookbook`, its unstackable item, and the server-owned Diegesis station. Physical-client setup adds the public Diegesis scene/book interfaces and re:form preferences. No cooking override or new network channel is registered. `src/integrationContract` and the separate `src/nativeTest` mod are excluded from distributed product/source JARs.
 
@@ -24,6 +24,6 @@ Keep payloads bounded, recipe references server-resolved, and client requests ef
 
 ## Configuration
 
-re:form supplies shared configuration forms, editing workflows, validation/review presentation, and retained drafts. Stock-Aid declares its actual client settings on one file owner and composes them through the shared workflow. Do not add a parallel serializer or a second draft to make a screen work. Client presentation preferences must not grant authority to transfer items or change server recipe policy. The actual client document declares the missing-type default, opening inventory drawer, remembered recipe, and detail text size. `ClientFileSettings` owns serialization, publication, and conditional saves; `ClientEditingWorkflow` owns the retained editor. Structured setting facts declare client applicability and actual immediate or view-reopen timing. Unknown/unavailable preferences do not become a hidden fallback configuration.
+re:form supplies shared configuration forms, editing workflows, validation/review presentation, and retained drafts. Stock-Aid declares its actual client settings on one file owner and composes them through the shared workflow. Do not add a parallel serializer or a second draft to make a screen work. Client presentation preferences must not grant authority to transfer items or change server recipe policy. The client document declares the missing-type default, opening inventory drawer, remembered recipe, detail text size, and defaulted Book tilt. Tilt applies when a new held scene opens; publishing a future scene definition does not mutate the current scene or replace Diegesis animation. `ClientFileSettings` owns serialization, publication, and conditional saves; `ClientEditingWorkflow` owns the retained editor. Structured setting facts declare client applicability and actual immediate or view-reopen timing. Unknown/unavailable preferences do not become a hidden fallback configuration.
 
 If preferences are unavailable, keep item recovery separate from recipe presentation. Return all and Settings remain accessible, and an item-action result stays visible alongside the preferences warning. Rendering and layout use the same feedback text. The shared workflow reveals unavailable-file diagnostics and an admitted Retry action without inventing defaults or opening another editor. Failed Retry preserves the malformed source; explicit source repair followed by Retry can recover the same owner and workflow. Current diagnostics must replace obsolete error narration after recovery. The original negative and corrected consumer checks are retained in [verification](verification.md).

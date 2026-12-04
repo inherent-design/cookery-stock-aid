@@ -50,9 +50,9 @@ final class CookbookControls implements ScreenOverlay {
         }
         graphics.fill(4, 4, width - 4, bottom, 0xEE202020);
         for (int i = 0; i < Math.min(7, buttons.size()); i++) buttons.get(i).render(graphics, mouseX, mouseY, tick);
-        graphics.drawWordWrap(font, Component.literal(summary()), 9, summaryY, width - 18, 0xFFE8E8E8);
+        graphics.drawWordWrap(font, Component.literal(summary()), 10, summaryY, width - 19, 0xFFE8E8E8);
         String message = feedback();
-        if (!message.isEmpty()) graphics.drawWordWrap(font, Component.literal(message), 9, summaryY + textHeight(summary()) + 3, width - 18, 0xFFE8E8E8);
+        if (!message.isEmpty()) graphics.drawWordWrap(font, Component.literal(message), 9, summaryY + summaryHeight() + 3, width - 18, 0xFFE8E8E8);
         if (menu == Menu.FILTERS) {
             graphics.fill(panelX - 3, panelY - 3, panelX + panelWidth + 3, panelBottom + 3, 0xFFAAAAAA);
             graphics.fill(panelX - 2, panelY - 2, panelX + panelWidth + 2, panelBottom + 2, 0xFF303030);
@@ -170,8 +170,8 @@ final class CookbookControls implements ScreenOverlay {
                 }
                 x += measured + 5;
             }
-            summaryY = y + 25;
-            bottom = summaryY + textHeight(summary()) + (feedback().isEmpty() ? 0 : textHeight(feedback()) + 3) + 5;
+            summaryY = y + 27;
+            bottom = summaryY + summaryHeight() + (feedback().isEmpty() ? 0 : textHeight(feedback()) + 3) + 5;
             panelWidth = Math.min(270, width - 24); panelX = width - panelWidth - 12; panelY = bottom + 5;
             if (menu == Menu.FILTERS) {
                 int py = panelY + 17;
@@ -239,5 +239,6 @@ final class CookbookControls implements ScreenOverlay {
                 + "Recipe preferences are unavailable. Open Settings for details. You can still return tray items.";
         return outcome;
     }
+    private int summaryHeight() { return Minecraft.getInstance().font.split(Component.literal(summary()), Math.max(1, width - 19)).size() * Minecraft.getInstance().font.lineHeight; }
     private int textHeight(String message) { return Minecraft.getInstance().font.split(Component.literal(message), Math.max(1, width - 18)).size() * Minecraft.getInstance().font.lineHeight; }
 }

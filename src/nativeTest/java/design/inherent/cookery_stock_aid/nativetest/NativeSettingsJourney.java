@@ -126,7 +126,9 @@ final class NativeSettingsJourney {
             Field subject = widget.getClass().getDeclaredField("subject"); subject.setAccessible(true);
             String label = ((net.minecraft.network.chat.Component)subject.get(widget)).getString();
             String key = fields.get(label); require(key != null, "Native fact belongs to a declared cookbook field: " + label);
-            var input = control(key);
+            var input = key.equals("book_tilt") ? widgets(Minecraft.getInstance().screen).stream()
+                    .filter(w -> w.visible && List.of("Override", "Use default").contains(w.getMessage().getString()))
+                    .findFirst().orElseThrow() : control(key);
             require(widget.getY() >= input.getY() + input.getHeight(), "Fact footer stays below its original input: " + key);
             measured.add(Map.of("field", key, "inputBottom", input.getY()+input.getHeight(), "footerTop", widget.getY(), "caption", widget.getMessage().getString()));
         }
