@@ -26,6 +26,8 @@ The verification-only `-PstockAidNativeScenario=memory` journey selects a differ
 
 The `order` scenario compares the actual native recipe rows with the published ranking, then transfers the fixture's eggs into the tray through original inventory and scene controls and compares again. It exercises the automatic source switch and the resulting row order; it does not replace the native renderer or establish every search, pointer, or filter combination.
 
+The `reload` scenario temporarily enables a tiny filter pack in the exact owned fixture world to remove one reviewed Cookery recipe. It invokes the original server reload, observes synchronized unavailable-favorite behavior, removes that favorite through the native control, restores the original pack selection, and removes its disabled temporary pack. It refuses another world path. Preserve a failed run's source/report before investigating any incomplete pack restoration; this is not a command for personal worlds.
+
 `mise.toml` pins dprint, actionlint, Trivy, and git-cliff. Install them with `mise install` if you use mise, or run matching standalone tools. No login-shell startup or global tool replacement is part of the project commands.
 
 ```sh

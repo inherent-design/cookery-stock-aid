@@ -44,6 +44,12 @@ The dimension control invokes the original transition into the owned server's Ne
 
 The offline `runGameTestServer` command then completes all nine required tests and shuts down normally. These checks exercise actual server lifecycle paths with a test transport. They do not establish client death/respawn presentation, portal UX, real remote networking, every keep-inventory rule combination, or every disconnect/reload case. Frozen candidate bytes and the staged pack update are unchanged.
 
+## Recipe reload and unavailable favorites
+
+The unchanged product also passes an integrated native reload journey. A temporary data-pack filter removes exactly the reviewed flexible egg-fried-rice recipe through the original server reload path. The client receives 1,953 recipes rather than the original 1,954, with every other recipe identity unchanged. Its existing favorite remains visible with an unavailable explanation and its original ID; reload does not silently discard it. An actual Remove favorite click succeeds even though the recipe no longer exists, and the native book shows No favorites.
+
+Restoring the exact original pack selection returns all 1,954 recipe identities and the original suggestion through the native view switch. Book identity, source selection, fixture ingredient counts, and empty cursor are unchanged by the reload/favorite actions. The disabled temporary pack is removed after restoration. The client exits normally, its native PID is absent, and matching desktop access is released before readback. Unavailable, empty, and restored screenshots were inspected. This exercises recipe synchronization in the owned integrated fixture, not arbitrary tag changes, every reload failure, a remote pack, or user preference acceptance. No product or dependency change was needed.
+
 ## Local bootstrap checks
 
 The development baseline was checked on macOS with JDK 21, Gradle 9.2.1, and the exact dependency pins in [integration](integration.md). The following completed successfully:
