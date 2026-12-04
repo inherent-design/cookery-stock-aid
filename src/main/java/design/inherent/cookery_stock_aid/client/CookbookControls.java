@@ -50,7 +50,7 @@ final class CookbookControls implements ScreenOverlay {
         }
         graphics.fill(4, 4, width - 4, bottom, 0xEE202020);
         for (int i = 0; i < Math.min(7, buttons.size()); i++) buttons.get(i).render(graphics, mouseX, mouseY, tick);
-        graphics.drawWordWrap(font, Component.literal(summary()), 10, summaryY, width - 19, 0xFFE8E8E8);
+        graphics.drawWordWrap(font, Component.literal(summary()), 13, summaryY, width - 22, 0xFFE8E8E8);
         String message = feedback();
         if (!message.isEmpty()) graphics.drawWordWrap(font, Component.literal(message), 9, summaryY + summaryHeight() + 3, width - 18, 0xFFE8E8E8);
         if (menu == Menu.FILTERS) {
@@ -239,6 +239,6 @@ final class CookbookControls implements ScreenOverlay {
                 + "Recipe preferences are unavailable. Open Settings for details. You can still return tray items.";
         return outcome;
     }
-    private int summaryHeight() { return Minecraft.getInstance().font.split(Component.literal(summary()), Math.max(1, width - 19)).size() * Minecraft.getInstance().font.lineHeight; }
+    private int summaryHeight() { return Minecraft.getInstance().font.split(Component.literal(summary()), Math.max(1, width - 22)).size() * Minecraft.getInstance().font.lineHeight; }
     private int textHeight(String message) { return Minecraft.getInstance().font.split(Component.literal(message), Math.max(1, width - 18)).size() * Minecraft.getInstance().font.lineHeight; }
 }

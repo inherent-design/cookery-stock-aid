@@ -4,7 +4,7 @@ Read [development](docs/development.md), then the guide that owns the affected b
 
 Use Java 21 and the checked-in Gradle Wrapper. Run `./gradlew --no-daemon check build`, `mise run check:docs`, `mise run check:ci`, and `python3 -m unittest discover -s tools/tests -v`. Dependency or delivery changes also need their corresponding security or release-tool checks. A build is not evidence of working native item interaction.
 
-Keep changes focused and preserve unrelated work. Use Conventional Commits, such as `feat(book): add source selection` or `docs: explain recipe matching`. Explain the changed behavior, actual checks, and remaining limits in the pull request. Do not commit dependency JARs, credentials, personal instances, worlds, or copied upstream assets.
+Keep changes focused and preserve unrelated work. Use Conventional Commits, such as `feat(book): add source selection` or `docs: explain recipe matching`. Explain the changed behavior, actual checks, and remaining limits in the pull request. Do not commit dependency JARs, credentials, personal instances, worlds, or upstream material without reviewed permission and attribution.
 
 Give each fact one owner. README is the player entry point; design records selected and unresolved behavior; architecture owns authority and lifecycle; integration owns dependency policy; development owns commands; verification records checks; publishing owns delivery. Link rather than repeating contracts or version numbers across guides. Keep Markdown prose unwrapped.
 
