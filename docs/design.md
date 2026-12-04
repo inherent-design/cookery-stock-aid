@@ -42,3 +42,9 @@ The source-informed cookbook/settings proposal was reviewed; the bounded near-ma
 ## Reviewed reading layout
 
 The held book pitches toward the camera, with tray pads placed below it inside the viewport. Recipe-list text is smaller, and ingredient details wrap across measured-height pages. The user accepted the current font size and adjusted tray position. Top-bar/menu alternatives are a separate visual review after this candidate’s handoff; they are not implemented by the reading-layout change.
+
+## Compact cookbook controls
+
+The current selected toolbar keeps Filters, Show favorites or Show suggestions, Favorite recipe, and Actions visible. Filters offers explicit Auto, Tray only, and Tray + inventory choices and the bounded missing-type limit. The source and limit summary stays visible after dismissal. New books default to Auto and new preferences to up to one missing type; saved manual choices and preferences are retained. Actions contains recipe details, narration, Return all to inventory, and Settings. Escape dismisses an open menu before reaching the native book; an outside click dismisses it without activating the book beneath. Keyboard focus returns to the menu trigger after dismissal or the Settings child. Reflow retains action identity rather than a button's changing caption.
+
+Serving vessels use a representative actual ingredient item icon alongside the full requirement text and tooltip. Soup bases use Cookery's registered display stack and its localized name; unregistered or iconless bases retain their resource ID as text. Icons indicate requirements, not verified station contents. There is no nearby-station check or cooking action. The book omits the redundant station-not-checked footer and narration. Shared toolbar symbols remain coordinated with re:form's reusable vocabulary; this does not require a new provider merely to show native item icons.

@@ -38,6 +38,7 @@ final class CookbookSource implements BookSource {
     private List<BookPage> pages = List.of();
     private Map<String, RecipeCatalog.Match> matches = Map.of();
     private Map<String, List<Requirement>> requirements = Map.of();
+    private Map<ResourceLocation, ItemStack> baseDisplays = Map.of();
     private List<ItemStack> previousStock = List.of();
     private RecipeManager manager;
     private long observedEpoch = -1;
@@ -63,7 +64,15 @@ final class CookbookSource implements BookSource {
         boolean preferenceChanged = !preferences.get().equals(previousPreferences); previousPreferences = preferences.get();
         var currentManager = view.level().getRecipeManager();
         boolean reloaded = manager != currentManager || observedEpoch != recipeEpoch;
-        if (reloaded) { manager = currentManager; observedEpoch = recipeEpoch; index = RecipeCatalog.read(manager, view.level().registryAccess()); }
+        if (reloaded) {
+            manager = currentManager; observedEpoch = recipeEpoch; index = RecipeCatalog.read(manager, view.level().registryAccess());
+            Map<ResourceLocation, ItemStack> displays = new HashMap<>();
+            for (var entry : index) if (entry.soupBase() != null && !displays.containsKey(entry.soupBase())) {
+                var base = com.github.ysbbbbbb.kaleidoscopecookery.crafting.soupbase.SoupBaseManager.getSoupBase(entry.soupBase());
+                displays.put(entry.soupBase(), base == null ? ItemStack.EMPTY : base.getDisplayStack().copy());
+            }
+            baseDisplays = Map.copyOf(displays);
+        }
         CompoundTag data = view.state().data(); List<ItemStack> stock = new ArrayList<>();
         for (ItemStack stack : view.state().getItems(Cookbook.TRAY)) if (!stack.isEmpty()) stock.add(stack.copy());
         if (!CookbookLogic.usesTrayOnly(view.state())) {
@@ -121,8 +130,8 @@ final class CookbookSource implements BookSource {
         var e = match.recipe(); StringBuilder text = new StringBuilder(e.result().getHoverName().getString()).append(". ").append(e.station()).append(e.flexible() ? ", flexible. " : ", normal. ");
         for (var row : requirements.getOrDefault(displayed, List.of())) text.append(ingredientName(row.ingredient()).getString()).append(" times ").append(row.required()).append(row.missing() == 0 ? ": available. " : ": need " + row.missing() + " more. ");
         text.append(match.vesselAvailable() ? "Vessel available or not required. " : "Serving vessel needed. ");
-        if (e.soupBase() != null) text.append("Soup base ").append(e.soupBase()).append(". ");
-        return Component.literal(text.append("The cooking station has not been checked. Inspecting does not cook or move items.").toString());
+        if (e.soupBase() != null) text.append("Soup base: ").append(baseName(e.soupBase())).append(". ");
+        return Component.literal(text.toString());
     }
     @Override public List<BookPage> pages(StationView ignored) { return pages; }
     @Override public Object current(StationView ignored) {
@@ -180,10 +189,21 @@ final class CookbookSource implements BookSource {
         String vessel = entry.vessel().isEmpty() ? "No vessel required" : "Vessel: " + ingredientName(entry.vessel()).getString() + (match.vesselAvailable() ? " · available" : " · needed");
         Component vesselText = Component.literal(vessel);
         c.tooltip(x, c.height() - 29, width, 12, List.of(vesselText));
-        c.wrapped(vesselText, x, c.height() - 29, width, scale * .9f, 2);
-        Component baseText = Component.literal(entry.soupBase() == null ? "Station not checked" : "Base: " + entry.soupBase() + " · station not checked");
-        c.tooltip(x, c.height() - 15, width, 14, List.of(baseText));
-        c.wrapped(baseText, x, c.height() - 15, width, scale * .8f, 3);
+        ItemStack[] vessels = entry.vessel().getItems();
+        boolean vesselIcon = vessels.length > 0;
+        if (vesselIcon) c.item(vessels[0], x, c.height() - 29, 8);
+        c.wrapped(vesselText, x + (vesselIcon ? 11 : 0), c.height() - 29, width - (vesselIcon ? 11 : 0), scale * .9f, 2);
+        if (entry.soupBase() != null) {
+            ItemStack display = baseDisplays.getOrDefault(entry.soupBase(), ItemStack.EMPTY);
+            Component baseText = Component.literal("Base: " + baseName(entry.soupBase()));
+            c.tooltip(x, c.height() - 15, width, 14, List.of(baseText, Component.literal(entry.soupBase().toString())));
+            if (!display.isEmpty()) c.item(display, x, c.height() - 15, 8);
+            c.wrapped(baseText, x + (display.isEmpty() ? 0 : 11), c.height() - 15, width - (display.isEmpty() ? 0 : 11), scale * .9f, 2);
+        }
+    }
+    private String baseName(ResourceLocation id) {
+        ItemStack display = baseDisplays.getOrDefault(id, ItemStack.EMPTY);
+        return display.isEmpty() ? id.toString() : display.getHoverName().getString();
     }
     private static Component requirementLabel(Requirement row) { return ingredientName(row.ingredient()).copy().append(" ×" + row.required()).append(row.missing() == 0 ? " · available" : " · need " + row.missing() + " more"); }
     private static float requirementHeight(Requirement row, float width, float scale) {

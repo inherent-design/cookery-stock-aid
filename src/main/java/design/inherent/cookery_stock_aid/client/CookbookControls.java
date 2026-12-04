@@ -11,98 +11,155 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
-/** A public Diegesis beside-overlay of measured native buttons, with keyboard/narration access. */
+/** Compact native controls over the existing book and server commands; menus own no separate draft. */
 final class CookbookControls implements ScreenOverlay {
+    private enum Menu { NONE, FILTERS, ACTIONS }
     private final CookbookSource source;
     private final List<Button> buttons = new ArrayList<>();
-    private int width = -1, bottom = 0, focus = -1;
-    private String captions = "";
+    private final List<String> ids = new ArrayList<>();
+    private int width = -1, height = -1, bottom, panelX, panelY, panelWidth, panelBottom;
+    private String focus = "", captions = "";
+    private Menu menu = Menu.NONE;
     private boolean closed;
     private net.minecraft.client.gui.screens.Screen settingsParent;
     CookbookControls(CookbookSource source) { this.source = source; }
     void open() { closed = false; }
+    boolean menuOpen() { return !closed && menu != Menu.NONE; }
     void resumeIfReturned() {
         var mc = Minecraft.getInstance();
         if (settingsParent != null && mc.screen == settingsParent && source.view.isFocused()) {
             settingsParent = null; open(); source.view.showOverlay(this);
         }
     }
-
     @Override public boolean beside() { return true; }
-    @Override public boolean contains(double x, double y) { return !closed && x >= 4 && x < width - 4 && y >= 4 && y <= bottom; }
-    @Override public void onClosed() { closed = true; }
-
+    @Override public boolean contains(double x, double y) {
+        return !closed && (menu != Menu.NONE || x >= 4 && x < width - 4 && y >= 4 && y <= bottom);
+    }
+    @Override public void onClosed() { closed = true; menu = Menu.NONE; captions = ""; }
     @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float tick) {
         if (closed) return;
-        update(); var mc = Minecraft.getInstance();
+        update(); var font = Minecraft.getInstance().font;
         graphics.fill(4, 4, width - 4, bottom, 0xEE202020);
+        if (menu != Menu.NONE) {
+            graphics.fill(panelX - 3, panelY - 3, panelX + panelWidth + 3, panelBottom + 3, 0xFFAAAAAA);
+            graphics.fill(panelX - 2, panelY - 2, panelX + panelWidth + 2, panelBottom + 2, 0xFF303030);
+            if (menu == Menu.FILTERS) {
+                graphics.drawString(font, "Ingredient source", panelX + 5, panelY + 4, 0xFFE8E8E8, false);
+                graphics.drawString(font, "Missing ingredient types", panelX + 5, panelY + 92, 0xFFE8E8E8, false);
+            }
+        }
         for (Button button : buttons) button.render(graphics, mouseX, mouseY, tick);
+        int textY = buttons.get(3).getY() + 25;
+        graphics.drawWordWrap(font, Component.literal(summary()), 9, textY, width - 18, 0xFFE8E8E8);
         String message = feedback();
-        graphics.drawWordWrap(mc.font, Component.literal(message), 9, bottom - messageHeight(message) - 4, width - 18, 0xFFE8E8E8);
+        if (!message.isEmpty()) graphics.drawWordWrap(font, Component.literal(message), 9, textY + textHeight(summary()) + 3, width - 18, 0xFFE8E8E8);
     }
     @Override public boolean mouseClicked(double x, double y, int button) {
         if (closed || !source.view.isFocused()) return true;
-        update(); for (int i = 0; i < buttons.size(); i++) if (buttons.get(i).mouseClicked(x, y, button)) { setFocus(i); return true; } return true;
+        update();
+        for (int i = 0; i < buttons.size(); i++) {
+            Button b = buttons.get(i);
+            if (b.active && b.isMouseOver(x, y)) { setFocus(ids.get(i), false); b.mouseClicked(x, y, button); return true; }
+        }
+        if (menu != Menu.NONE && !(x >= panelX && x <= panelX + panelWidth && y >= panelY && y <= panelBottom)) dismiss();
+        return true;
     }
     boolean key(int key, int modifiers) {
         if (closed || !source.view.isFocused()) return false;
         update();
+        if (key == GLFW.GLFW_KEY_ESCAPE && menu != Menu.NONE) { dismiss(); update(); return true; }
         if (key == GLFW.GLFW_KEY_TAB) {
+            var available = new ArrayList<String>();
+            for (int i = 0; i < buttons.size(); i++) if (buttons.get(i).active) available.add(ids.get(i));
             boolean reverse = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
-            setFocus(focus < 0 ? (reverse ? buttons.size() - 1 : 0)
-                    : Math.floorMod(focus + (reverse ? -1 : 1), buttons.size()));
+            int current = available.indexOf(focus);
+            setFocus(available.get(current < 0 ? (reverse ? available.size() - 1 : 0)
+                    : Math.floorMod(current + (reverse ? -1 : 1), available.size())), true);
             return true;
         }
-        if (focus >= 0 && (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER || key == GLFW.GLFW_KEY_SPACE)) {
-            Button button = buttons.get(focus); if (button.active) button.onPress(); return true;
+        int current = ids.indexOf(focus);
+        if (current >= 0 && (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER || key == GLFW.GLFW_KEY_SPACE)) {
+            Button button = buttons.get(current); if (button.active) button.onPress(); return true;
         }
-        return false;
+        return menu != Menu.NONE;
     }
-    private void setFocus(int index) {
-        focus = index; for (int i = 0; i < buttons.size(); i++) buttons.get(i).setFocused(i == index);
-        Minecraft.getInstance().getNarrator().sayNow(buttons.get(index).getMessage());
+    private void setFocus(String id, boolean narrate) {
+        focus = id;
+        for (int i = 0; i < buttons.size(); i++) buttons.get(i).setFocused(ids.get(i).equals(id));
+        int index = ids.indexOf(id);
+        if (narrate && index >= 0) Minecraft.getInstance().getNarrator().sayNow(buttons.get(index).getMessage());
     }
-    private void update() {
-        int w = Minecraft.getInstance().getWindow().getGuiScaledWidth();
+    private void toggle(Menu next) {
+        if (menu == next) { dismiss(); return; }
+        menu = next; captions = ""; update();
+        setFocus(next == Menu.FILTERS ? "auto" : source.settingsReady() && !source.displayed.isEmpty() ? "read" : "return", true);
+    }
+    private void dismiss() { focus = menu == Menu.FILTERS ? "filters" : "actions"; menu = Menu.NONE; captions = ""; }
+    private String sourceLabel() {
         String mode = CookbookLogic.sourceMode(source.view.state().data());
-        String sourceLabel = mode.equals("auto") ? "Auto: " + (CookbookLogic.usesTrayOnly(source.view.state()) ? "tray only" : "tray + inventory")
+        return mode.equals("auto") ? "Auto: " + (CookbookLogic.usesTrayOnly(source.view.state()) ? "tray only" : "tray + inventory")
                 : mode.equals("all") ? "Tray + inventory" : "Tray only";
-        List<String> labels = List.of(sourceLabel, source.limit == 0 ? "Ready now" : "Missing up to " + source.limit + (source.limit == 1 ? " type" : " types"),
-                source.favoritesOnly ? "Show suggestions" : "Show favorites", source.isFavorite() ? "Remove favorite" : "Favorite", "Return all to inventory", "Details " + (source.detailPage + 1) + "/" + source.detailPages, "Read recipe", "Settings");
-        String signature = String.join("|", labels);
-        if (width != w || !captions.equals(signature)) {
-            width = w; captions = signature; buttons.clear(); int x = 9, y = 9;
-            List<Runnable> actions = List.of(
-                    () -> source.action(mode.equals("auto") ? "source_tray" : mode.equals("tray") ? "source_all" : "source_auto", null),
-                    () -> { source.limit = (source.limit + 1) % 4; source.refresh(); },
-                    () -> { source.favoritesOnly = !source.favoritesOnly; source.refresh(); },
-                    () -> source.action("favorite", source.displayed),
-                    () -> source.action("return_all", null), source::nextDetails,
-                    () -> Minecraft.getInstance().getNarrator().sayNow(source.spokenRecipe()),
-                    () -> { var mc = Minecraft.getInstance(); settingsParent = mc.screen; mc.setScreen(CookbookPreferences.screen(settingsParent)); });
+    }
+    private String summary() { return sourceLabel() + " · " + (source.limit == 0 ? "Ready now" : "Missing up to " + source.limit + (source.limit == 1 ? " type" : " types")); }
+    private void update() {
+        var mc = Minecraft.getInstance(); int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
+        String mode = CookbookLogic.sourceMode(source.view.state().data());
+        String signature = menu + "|" + summary() + "|" + source.favoritesOnly + "|" + source.isFavorite() + "|" + source.displayed + "|" + source.detailPage + "|" + source.detailPages + "|" + feedback();
+        if (width != w || height != h || !captions.equals(signature)) {
+            width = w; height = h; captions = signature; buttons.clear(); ids.clear();
+            List<String> labels = List.of("Filters", source.favoritesOnly ? "Show suggestions" : "Show favorites", source.isFavorite() ? "Remove favorite" : "Favorite recipe", "Actions");
+            int x = 9, y = 9;
             for (int i = 0; i < labels.size(); i++) {
-                String label = labels.get(i); int measured = Math.min(Math.max(60, Minecraft.getInstance().font.width(label) + 16), width - 18);
+                String label = labels.get(i); int measured = Math.min(Math.max(60, mc.font.width(label) + 16), width - 18);
                 if (x + measured > width - 9) { x = 9; y += 24; }
-                final Runnable action = actions.get(i);
-                Button b = Button.builder(Component.literal(label), ignored -> { if (!closed && source.view.isFocused()) action.run(); }).bounds(x, y, measured, 20).build();
-                b.setTooltip(Tooltip.create(Component.literal(i == 0 ? "Choose Auto, Tray only, or Tray + inventory. Auto uses inventory when the tray is empty and tray only when it has items. Manual choices stay selected when tray contents change." : label))); buttons.add(b); x += measured + 5;
+                switch (i) {
+                    case 0 -> add("filters", label, x, y, measured, () -> toggle(Menu.FILTERS));
+                    case 1 -> add("favorites", label, x, y, measured, () -> { source.favoritesOnly = !source.favoritesOnly; source.refresh(); });
+                    case 2 -> add("favorite", label, x, y, measured, () -> source.action("favorite", source.displayed));
+                    case 3 -> add("actions", label, x, y, measured, () -> toggle(Menu.ACTIONS));
+                }
+                x += measured + 5;
             }
-            focus = Math.min(focus, buttons.size() - 1);
+            bottom = y + 25 + textHeight(summary()) + (feedback().isEmpty() ? 0 : textHeight(feedback()) + 3) + 5;
+            panelWidth = Math.min(270, width - 24); panelX = width - panelWidth - 12; panelY = bottom + 5;
+            if (menu == Menu.FILTERS) {
+                int py = panelY + 17;
+                for (String choice : List.of("auto", "tray", "all")) {
+                    String label = choice.equals("auto") ? "Auto" : choice.equals("tray") ? "Tray only" : "Tray + inventory";
+                    add(choice, label + (mode.equals(choice) ? " (selected)" : ""), panelX + 5, py, panelWidth - 10, () -> source.action("source_" + choice, null)); py += 24;
+                }
+                int bw = (panelWidth - 15) / 2;
+                for (int i = 0; i < 4; i++) {
+                    final int limit = i;
+                    add("missing_" + i, (i == 0 ? "Ready" : "Up to " + i) + (source.limit == i ? " (selected)" : ""), panelX + 5 + i % 2 * (bw + 5), panelY + 105 + i / 2 * 24, bw,
+                            () -> { source.limit = limit; source.refresh(); });
+                }
+                panelBottom = panelY + 156;
+            } else if (menu == Menu.ACTIONS) {
+                add("details", "Details " + (source.detailPage + 1) + "/" + source.detailPages, panelX + 5, panelY + 5, panelWidth - 10, () -> { source.nextDetails(); dismiss(); });
+                add("read", "Read recipe", panelX + 5, panelY + 29, panelWidth - 10, () -> { mc.getNarrator().sayNow(source.spokenRecipe()); dismiss(); });
+                add("return", "Return all to inventory", panelX + 5, panelY + 53, panelWidth - 10, () -> { source.action("return_all", null); dismiss(); });
+                add("settings", "Settings", panelX + 5, panelY + 77, panelWidth - 10, () -> { dismiss(); focus = "actions"; settingsParent = mc.screen; mc.setScreen(CookbookPreferences.screen(settingsParent)); });
+                panelBottom = panelY + 102;
+            }
         }
         for (int i = 0; i < buttons.size(); i++) {
-            Button button = buttons.get(i); button.setFocused(i == focus);
-            button.active = i == 4 || i == 7 || source.settingsReady();
-            if ((i == 3 || i == 6) && source.displayed.isEmpty()) button.active = false;
-            if (i == 5 && source.detailPages <= 1) button.active = false;
+            Button b = buttons.get(i); String id = ids.get(i); b.setFocused(id.equals(focus));
+            b.active = List.of("filters", "actions", "return", "settings").contains(id) || source.settingsReady();
+            if (List.of("favorite", "read").contains(id) && source.displayed.isEmpty()) b.active = false;
+            if (id.equals("details") && source.detailPages <= 1) b.active = false;
         }
-        String message = feedback();
-        bottom = buttons.getLast().getY() + 20 + messageHeight(message) + 9;
+    }
+    private void add(String id, String label, int x, int y, int w, Runnable action) {
+        Button b = Button.builder(Component.literal(label), ignored -> { if (!closed && source.view.isFocused()) action.run(); }).bounds(x, y, w, 20).build();
+        b.setTooltip(Tooltip.create(Component.literal(id.equals("filters") ? "Choose Auto or a manual source and a missing-type limit. Tab moves between controls; Escape dismisses the menu." : label)));
+        buttons.add(b); ids.add(id);
     }
     private String feedback() {
         String outcome = source.view.state().data().getString("message");
         if (!source.settingsReady()) return (outcome.isEmpty() ? "" : outcome + " ")
                 + "Recipe preferences are unavailable. Open Settings for details. You can still return tray items.";
-        return outcome.isEmpty() ? "Tab: book controls. Search, page turns, inventory dragging, and Escape use the native book." : outcome;
+        return outcome;
     }
-    private int messageHeight(String message) { return Minecraft.getInstance().font.split(Component.literal(message), Math.max(1, width - 18)).size() * Minecraft.getInstance().font.lineHeight; }
+    private int textHeight(String message) { return Minecraft.getInstance().font.split(Component.literal(message), Math.max(1, width - 18)).size() * Minecraft.getInstance().font.lineHeight; }
 }

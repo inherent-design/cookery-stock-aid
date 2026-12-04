@@ -74,11 +74,12 @@ final class NativeCookbookJourney {
                 checkedAuto = true;
             }
             String mode = CookbookLogic.sourceMode(view.state().data());
-            if (!mode.equals("all")) { button(mode.equals("auto") ? "Auto: tray only" : "Tray only"); wait = 0; return false; }
+            if (!mode.equals("all")) { button("Tray + inventory"); wait = 0; return false; }
+            dismissMenu();
             next("five_eggs_in_tray_auto_then_explicit_inventory");
         } else if (phase == 4) {
             if (!view.state().data().getString(CookbookLogic.SOURCE).equals("all")) return false;
-            button("Favorite"); next("explicit_inventory_source_restored");
+            button("Favorite recipe"); next("explicit_inventory_source_restored");
         } else if (phase == 5) {
             var favorites = CookbookLogic.favorites(view.state().data()); if (favorites.isEmpty()) return false;
             require(favorites.size() == 1, "One favorite created"); favorite = favorites.getFirst();
@@ -111,7 +112,7 @@ final class NativeCookbookJourney {
             require(CookbookLogic.favorites(view.state().data()).equals(List.of(favorite)), "Return-all preserves favorite");
             next("native_return_all_conservation");
             require(CookbookLogic.sourceMode(view.state().data()).equals("all"), "Clearing preserves the manual inventory choice");
-            button("Tray + inventory");
+            button("Auto"); dismissMenu();
             report.put("favorite", favorite);
             var at = FocusScreen.slotCenter(1); click(mc.screen, at[0], at[1]);
         } else if (phase == 11) {
@@ -156,17 +157,30 @@ final class NativeCookbookJourney {
         FocusScreen.forcedMouse = new double[]{x,y}; screen.mouseMoved(x,y); screen.mouseClicked(x,y,0); screen.mouseReleased(x,y,0);
     }
     static void button(String label) throws Exception {
+        for (int attempt = 0; attempt < 2; attempt++) {
+            if (clickButton(label)) return;
+            String menu = List.of("Auto", "Tray only", "Tray + inventory").contains(label) ? "Filters" : "Actions";
+            require(clickButton(menu), "Actual menu trigger: " + menu);
+        }
+        throw new IllegalStateException("No actual control " + label);
+    }
+    static void dismissMenu() throws Exception {
+        Field f = FocusScreen.class.getDeclaredField("overlay"); f.setAccessible(true); Object overlay = f.get(null);
+        Field m = overlay.getClass().getDeclaredField("menu"); m.setAccessible(true);
+        if (!m.get(overlay).toString().equals("NONE")) Minecraft.getInstance().screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
+    }
+    private static boolean clickButton(String label) throws Exception {
         Field f = FocusScreen.class.getDeclaredField("overlay"); f.setAccessible(true); Object overlay = f.get(null);
         require(overlay != null && overlay.getClass().getName().equals("design.inherent.cookery_stock_aid.client.CookbookControls"), "Own actual overlay");
         Field b = overlay.getClass().getDeclaredField("buttons"); b.setAccessible(true);
         for (Object value : (List<?>)b.get(overlay)) {
             Button button = (Button)value;
-            if (button.getMessage().getString().equals(label)) {
+            if (button.getMessage().getString().equals(label) || button.getMessage().getString().equals(label + " (selected)")) {
                 require(button.active && button.visible, "Enabled actual " + label);
-                click(Minecraft.getInstance().screen, button.getX()+button.getWidth()/2.0, button.getY()+button.getHeight()/2.0); return;
+                click(Minecraft.getInstance().screen, button.getX()+button.getWidth()/2.0, button.getY()+button.getHeight()/2.0); return true;
             }
         }
-        throw new IllegalStateException("No actual control " + label);
+        return false;
     }
     static void closed(Map<String,Object> report) {
         if (phase == 8 && Minecraft.getInstance().screen == null && ++wait > 12) {

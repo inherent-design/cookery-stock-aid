@@ -34,7 +34,7 @@ final class CookbookBehavior implements StationBehavior {
         try { return book.onItemClick(view, node, stack, button, shift); } finally { source.restoringSelection(false); }
     }
     @Override public boolean onScroll(StationView view, String node, double amount) { return book.onScroll(view, node, amount); }
-    @Override public boolean onKey(StationView view, int key, int scan, int modifiers) { return (!Book.typing() && controls.key(key, modifiers)) || book.onKey(view, key, scan, modifiers); }
+    @Override public boolean onKey(StationView view, int key, int scan, int modifiers) { return ((controls.menuOpen() || !Book.typing()) && controls.key(key, modifiers)) || book.onKey(view, key, scan, modifiers); }
     private void openWhenReady(StationView view) {
         if (!opening || !source.readyForBook()) return;
         // The original native restore must see the server-issued book identity and its own pick memory.
