@@ -44,7 +44,7 @@ Markdown formatting is `dprint fmt`; prose stays unwrapped. Keep Java consistent
 
 ## Dependency inventory and storage
 
-`./gradlew securityDependencies --write-locks` resolves runtime and integration-contract graphs into ignored `build/security/gradle.lockfile`, which Trivy can inspect. This is a fresh inventory, not a committed lock claiming all future graph updates are fixed. Public integration binaries are independently digest-pinned. Build plugins and the Wrapper have exact versions; review their updates separately.
+`./gradlew securityDependencies --write-locks` resolves runtime and integration-contract graphs into ignored `build/security/gradle.lockfile`, which Trivy can inspect. This is a fresh inventory, not a committed lock claiming all future graph updates are fixed. After changing a pin, refresh this ignored inventory before interpreting a runtime-classpath lock refusal as an API failure. Use Gradle’s `--update-locks group:module` for the selected dependency or deliberately regenerate the inventory with `--write-locks`; retain the previous inventory with the failed diagnostic when investigating a stale lock. Public integration binaries are independently digest-pinned. Build plugins and the Wrapper have exact versions; review their updates separately.
 
 Keep generated caches, downloads, reports, and fixtures in ignored build/run directories. Reuse warm tooling and small inputs. Preserve source, accepted evidence, active operations, and personal data. A directory being ignored does not make it disposable while another reader still needs it.
 
