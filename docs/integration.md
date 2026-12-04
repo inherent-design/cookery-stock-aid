@@ -73,3 +73,7 @@ No runtime compatibility matrix beyond this target is promised. A future Fabric 
 ## Current maintenance context
 
 The first development snapshot was a repository/bootstrap, not a prior stable gameplay release. A later retained snapshot adopted the admission policy without gameplay. Current unreleased source implements the held cookbook with the reviewed re:form candidate; Cookery and Diegesis inputs remain unchanged. See [verification](verification.md) for actual outcomes and native limits; no publication or personal rollout is selected.
+
+## Reviewed interface artwork
+
+The ten optional action/source PNGs under `assets/cookery_stock_aid/textures/gui/icons/` are exact reviewed re:form artwork from source revision `e19658da0cb7683afcd36d6a2d298effac57c68f`. Their adjacent `provenance.json` owns exact rows, dimensions, source handoff identities, and SHA-256 values. The original Apache-2.0 license and notice are retained there and attributed in the product notice. This is an asset-only integration, not an additional library or runtime admission change. `tools/check_project.py --artifacts` checks the reviewed source bytes and their packaged copies; the native menu observer independently decodes pixels through the actual resource manager. [Interface](interface.md#icons-and-fallback) owns presentation and fallback behavior.
