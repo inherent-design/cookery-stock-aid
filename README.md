@@ -2,7 +2,7 @@
 
 A held recipe book for discovering what you can cook from the ingredients you have.
 
-The held cookbook, persistent ingredient tray, Cookery suggestions, favorites, and client settings are available for NeoForge. This is an early release: only normal/flex wok and stockpot recipes are indexed, the book is supplied by command, and broader connected-client lifecycle and accessibility checks remain open. See [verification](docs/verification.md) for tested scope.
+The held cookbook, persistent ingredient tray, Cookery suggestions, favorites, and client settings are available for NeoForge. This is an early release: only normal/flex wok and stockpot recipes are indexed, and the book is supplied by command. Integrated and loopback client/server checks cover the workflows below; see [verification](docs/verification.md) for their scope and limits.
 
 ## Cookbook workflow
 
