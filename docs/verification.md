@@ -1,5 +1,15 @@
 # Verification
 
+## re:form footer-alignment repair
+
+The dev.13 candidate adopts the frozen re:form dev.5 input. Its provider delta is private form-row alignment: fact/status footers follow the full height adjustment independently of control centering. Independent comparison retains 1,547 provider classes and all twenty-two icon/catalog resources; two private form classes differ, with no classes added or removed. Stock-Aid’s twenty-one runtime classes and owned icons are byte-exact with dev.12. Stable API bounds stay unchanged. Previously reviewed dev.3/dev.4 remain explicit fallback attempts without this footer repair; unreviewed qualifiers remain refused.
+
+The required build refreshes the selected ignored dependency lock before runtime checks and passes 389 headless cases, seven tooling cases, observer compilation, and artifact checks. Its exact provider JAR, sources, POM, and module are retained. The security inventory again covers 90 packages, with twelve provided-runtime findings, zero blocking findings, and no source secrets.
+
+In the actual settings writer, all eight fact rows stay below their corresponding original controls at both normal and narrow sizes. The existing single-page Stock-Aid declaration is exercised; the provider’s separate three-column reproduction is attributed to its handoff rather than recreated as a new consumer feature. Invalid input retains the draft without writing or publishing, Save and apply produces the expected receipt and JSON, server book state remains unchanged, and reopening applies the drawer preference. The writer exits zero in 26.06 seconds. A fresh JVM exits zero in 20.53 seconds and restores all four saved preferences, the drawer state, and missing limit. Exact native PIDs are absent, and matching desktop access is released before readback; the second release immediately grants the next waiting owner. Separate native child exit codes are unexported. Normal, narrow, saved, and fresh-book screenshots were inspected. Known generic unchanged-caption Retry eligibility invalidation remains open; no recovery repair or broad native acceptance is inferred.
+
+This handoff targets only the original DEV client with matching provider admissions in the installed mods. The original server stays off and on its previous cohort until a new explicit rollout selection. Existing world, book, and preference data is preserved; owned fixture values are test inputs, not defaults to copy into the review client. Previous cookbook/menu/item-conservation evidence is scoped carry through unchanged consumer classes. Hosted/public delivery and the remaining full-goal qualification are separate gates.
+
 ## re:form artwork successor
 
 The dev.12 build uses the frozen re:form dev.4 NeoForge artifact. Its stable API minimum stays 0.6.0, its stable ceiling stays 0.7.0, and its explicit private exceptions admit dev.3 as the retained fallback and dev.4 as the new baseline. Dev.1/dev.2 and unreviewed development versions remain refused. Exact pins, recovery exclusions, and qualifier guidance are owned by [integration](integration.md).
