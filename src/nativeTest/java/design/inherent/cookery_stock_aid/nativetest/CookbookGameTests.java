@@ -216,6 +216,29 @@ public final class CookbookGameTests {
         h.succeed();
     }
 
+    @GameTest(template = "empty") public static void favoriteCapacityAndReferenceBounds(GameTestHelper h) {
+        try (Open o = open(h)) {
+            var full = new net.minecraft.nbt.ListTag();
+            for (int i = 0; i < 512; i++) full.add(net.minecraft.nbt.StringTag.valueOf("cookery_stock_aid:former_recipe_" + i));
+            var data = o.station.state().data(); data.put(CookbookLogic.FAVORITES, full); o.station.state().setData(data);
+            String loaded = RecipeCatalog.read(h.getLevel().getRecipeManager(), h.getLevel().registryAccess()).getFirst().id().toString();
+            long initialRevision = o.revision(); o.action("favorite", loaded, initialRevision);
+            h.assertTrue(CookbookLogic.favorites(o.station.state().data()).size() == 512
+                    && !CookbookLogic.favorites(o.station.state().data()).contains(loaded)
+                    && o.station.state().data().getString("result").equals("favorites_full"), "At capacity, actual command refuses the extra favorite without evicting an existing entry");
+            o.action("favorite", "cookery_stock_aid:former_recipe_0", o.revision());
+            h.assertTrue(CookbookLogic.favorites(o.station.state().data()).size() == 511, "An unavailable favorite can be removed to free capacity");
+            o.action("favorite", loaded, o.revision());
+            var accepted = CookbookLogic.favorites(o.station.state().data());
+            h.assertTrue(accepted.size() == 512 && accepted.contains(loaded) && !accepted.contains("cookery_stock_aid:former_recipe_0"), "Freed capacity admits exactly one original loaded Cookery reference");
+            o.action("favorite", loaded, initialRevision);
+            h.assertTrue(CookbookLogic.favorites(o.station.state().data()).equals(accepted) && o.station.state().data().getString("result").equals("stale"), "Replayed old revision cannot toggle the accepted favorite");
+            o.action("favorite", "cookery_stock_aid:" + "a".repeat(257), o.revision());
+            h.assertTrue(CookbookLogic.favorites(o.station.state().data()).equals(accepted) && o.station.state().data().getString("result").equals("invalid_recipe"), "Oversized reference is refused without altering retained favorites");
+        }
+        h.succeed();
+    }
+
     @GameTest(template = "empty") public static void replacementAndLogoutKeepOldContents(GameTestHelper h) {
         try (Open o = open(h)) {
             o.player.getInventory().setItem(1, new ItemStack(Items.EGG, 3)); o.click(new Target.Inventory(1)); o.click(new Target.Station(Cookbook.slot(0)));

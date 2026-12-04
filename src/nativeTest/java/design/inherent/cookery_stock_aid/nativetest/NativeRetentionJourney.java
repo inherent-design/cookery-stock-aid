@@ -40,6 +40,8 @@ final class NativeRetentionJourney {
             require((Integer) field(book, "page") == 0, "Native Home returns first page"); unchanged(view);
             mc.screen.onClose(); next("native_close_requested");
         } else if (phase == 4) {
+            report.put("reopenAnimationOpen", field(book, "open"));
+            if ((Float) field(book, "open") < 1.0f) return false;
             Object prior = sources.getLast().get();
             require(prior == null || field(prior, "view") != view, "Reopening creates a new view/source");
             if (prior != null) require(!((StationView) field(prior, "view")).isFocused(), "Prior view loses focus");
@@ -80,7 +82,7 @@ final class NativeRetentionJourney {
     private static Map<?, ?> nativeMap(String name) throws Exception { Field f = Book.class.getDeclaredField(name); f.setAccessible(true); return (Map<?, ?>) f.get(null); }
     private static Object book(StationView view) throws Exception { var n = view.node(BookStyle.DEFAULT.node()).orElseThrow(); var m = n.getClass().getDeclaredMethod("painter"); m.setAccessible(true); return m.invoke(n); }
     private static Object field(Object value, String name) throws Exception { Field f = value.getClass().getDeclaredField(name); f.setAccessible(true); return f.get(value); }
-    private static void press(int key) { Minecraft.getInstance().screen.keyPressed(key,0,0); }
+    private static void press(int key) { require(Minecraft.getInstance().screen.keyPressed(key,0,0), "Original native screen accepts the paging key"); }
     private static void next(String name) { observations.add(Map.of("phase",phase,"name",name)); phase++; wait=0; }
     private static void require(boolean okay, String message) { if (!okay) throw new IllegalStateException(message); }
     private NativeRetentionJourney() {}
