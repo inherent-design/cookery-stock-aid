@@ -38,3 +38,7 @@ Cookery behavior changes or a replacement recipe system are allowed directions f
 ## Review before expansion
 
 The source-informed cookbook/settings proposal was reviewed; the bounded near-match refinement was accepted. Develop a safe, useful native slice, then hand a fixed artifact and dependency/configuration packet to the modpack owner for an isolated instance and user playtest. Record the user's retain/change/defer decisions before expanding storage, access modes, or major UX. Subsequent selected batches repeat the candidate/playtest boundary. Release qualification remains distinct from a preview, build, or preference approval. The browser proposal remains separate from the native candidate and cannot establish item safety or runtime compatibility.
+
+## Reviewed reading layout
+
+The held book pitches toward the camera, with tray pads placed below it inside the viewport. Recipe-list text is smaller, and ingredient details wrap across measured-height pages. The user accepted the current font size and adjusted tray position. Top-bar/menu alternatives are a separate visual review after this candidate’s handoff; they are not implemented by the reading-layout change.

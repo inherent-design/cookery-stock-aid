@@ -169,6 +169,10 @@ public final class CookbookGameTests {
             o.player.getInventory().setItem(1, new ItemStack(Items.EGG, 5));
             o.click(new Target.Inventory(1)); o.click(new Target.Station(Cookbook.slot(0)));
             h.assertTrue(CookbookLogic.sourceMode(o.station.state().data()).equals("auto") && CookbookLogic.usesTrayOnly(o.station.state()), "Adding items makes Auto tray-only");
+            o.click(new Target.Station(Cookbook.slot(0))); o.click(new Target.Inventory(1));
+            h.assertTrue(CookbookLogic.sourceMode(o.station.state().data()).equals("auto") && !CookbookLogic.usesTrayOnly(o.station.state()), "Removing the last tray stack returns Auto to inventory");
+            o.click(new Target.Inventory(1)); o.click(new Target.Station(Cookbook.slot(0)));
+            h.assertTrue(CookbookLogic.usesTrayOnly(o.station.state()), "Refilling an Auto tray selects tray-only again");
             o.action("source_all", null, o.revision());
             o.click(new Target.Station(Cookbook.slot(0))); o.click(new Target.Inventory(1));
             o.click(new Target.Inventory(1)); o.click(new Target.Station(Cookbook.slot(0)));
