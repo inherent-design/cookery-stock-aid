@@ -40,7 +40,7 @@ mise run check:ci
 mise run check:security
 ```
 
-Markdown formatting is `dprint fmt`; prose stays unwrapped. Keep Java consistent with the surrounding four-space style. CI runs build/package checks on Linux, Windows, and macOS. Local success does not establish those hosted results.
+Markdown formatting is `dprint fmt`; prose stays unwrapped. Keep Java consistent with the surrounding four-space style. CI runs build/package checks on Linux, Windows, and macOS. Local success does not establish those hosted results. The current private-provider input gate is described in [publishing](publishing.md).
 
 ## Dependency inventory and storage
 

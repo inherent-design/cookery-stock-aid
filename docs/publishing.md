@@ -2,11 +2,17 @@
 
 There is no gameplay release yet. The current development coordinate identifies an unreleased held-book candidate, not a finished gameplay release. Publication remains a deliberate maintainer action.
 
+## Current private-input limit
+
+The local development snapshot requires the reviewed private Maven repository selected by `stockAidReformRepository`; see [development](development.md). The checked-in hosted build and standalone security commands do not provision that repository. Running this snapshot with those commands and no supplied input refuses during Gradle configuration. This is an expected input gate, not a new gameplay failure. Earlier successful hosted bootstrap runs do not qualify the current snapshot.
+
+Before selecting hosted qualification or release, either adopt and review the actual public provider input or review an explicit trusted route for supplying the exact frozen candidate. Preserve its digest checks and startup admission contract. Do not commit dependency binaries or substitute a moving checkout to make CI pass. Local candidate handoff and playtest can proceed independently; they are not release promotion.
+
 ## Checked-artifact promotion
 
 The `Check` workflow builds the one native target on three operating systems and runs documentation, tooling, and security gates. Each runner retains the product and source JARs. A release tag must match `mod_version` and an exact commit with a successful **main push** Check run.
 
-Before tagging, set a release version, update the current status and verification, push main, and wait for all required jobs. Inspect the compiled metadata and intended dependency ranges. Confirm relevant gameplay/native acceptance once gameplay exists.
+Before tagging, set a release version, update the current status and verification, push main, and wait for all required jobs. Inspect the compiled metadata and intended dependency ranges. Confirm the selected gameplay/native acceptance and recorded playtest decisions; bootstrap checks do not establish those outcomes.
 
 The tag workflow runs `tools/release.py`. It selects that successful main run, refuses missing or expired artifacts, downloads the three named bundles, and requires every runner's product/source bytes to match. It does not rebuild at release time. It generates notes with git-cliff, writes a SHA-256 manifest, and creates a **draft** GitHub release containing only those checked files.
 
