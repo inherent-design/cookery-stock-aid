@@ -85,7 +85,8 @@ final class NativeUnavailableJourney {
     private static ClientFileSettings<?> settings()throws Exception{Field f=CookbookPreferences.class.getDeclaredField("settings");f.setAccessible(true);return (ClientFileSettings<?>)f.get(null);}
     private static void keyboard(String label)throws Exception {
         Field f=com.pockyl.diegesis.impl.client.focus.FocusScreen.class.getDeclaredField("overlay");f.setAccessible(true);Object o=f.get(null);require(o!=null,"Original overlay exists");Field b=o.getClass().getDeclaredField("buttons");b.setAccessible(true);
-        for(int n=0;n<8;n++){
+        if (!label.equals("Actions") && ((List<?>)b.get(o)).stream().noneMatch(v -> ((Button)v).getMessage().getString().equals(label))) keyboard("Actions");
+        for(int n=0;n<16;n++){
             Minecraft.getInstance().screen.keyPressed(GLFW.GLFW_KEY_TAB,0,0);
             for(Object v:(List<?>)b.get(o)){Button button=(Button)v;if(button.isFocused()&&button.getMessage().getString().equals(label)){require(button.active,"Actual enabled keyboard action: "+label);Minecraft.getInstance().screen.keyPressed(GLFW.GLFW_KEY_ENTER,0,0);return;}}
         }
