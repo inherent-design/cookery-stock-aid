@@ -27,10 +27,10 @@ public final class CookbookClient {
         bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> {
             var scene = SceneDefinition.builder().camera(CameraRig.HELD).workPlane(4)
                     .inventoryDrawer(InventoryDrawer.DEFAULT)
-                    .node(NodeDefinition.builder(BookStyle.DEFAULT.node()).at(8, 7, 8)
+                    .node(NodeDefinition.builder(BookStyle.DEFAULT.node()).transform(Transform.at(8, 7, 8).withRotation(-35, 0, 0))
                             .collider(new Box(new Vector3f(-8, 0, -5), new Vector3f(8, 1, 5))).build());
             for (int i = 0; i < Cookbook.SLOTS; i++) {
-                scene.node(NodeDefinition.builder("tray_" + i).at(-2 + i * 2.5f, 6, 3)
+                scene.node(NodeDefinition.builder("tray_" + i).at(-.8f + i * 2.2f, 4.5f, 0)
                         .slot(new SlotBinding(Cookbook.slot(i), SlotBinding.ItemDisplay.FLAT, 1.8f, java.util.Optional.empty(), SlotBinding.Counts.ALWAYS, true)).collider(Box.standing(2.2f, 1, 2.2f)).tooltip("Tray slot " + (i + 1))
                         .child(NodeDefinition.builder("tray_" + i + "_pad").transform(new Transform(new Vector3f(0, -.4f, 0), new Vector3f(), new Vector3f(.14f, .02f, .14f)))
                                 .visual(Visual.ofBlock(Blocks.SMOOTH_STONE.defaultBlockState())).notPickable().build()).build());

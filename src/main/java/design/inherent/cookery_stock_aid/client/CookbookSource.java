@@ -26,6 +26,7 @@ import net.minecraft.world.item.crafting.RecipeManager;
 final class CookbookSource implements BookSource {
     static long recipeEpoch;
     private static final String EMPTY = "cookery_stock_aid:no_matches";
+    private static final ResourceLocation LIST_FONT = ResourceLocation.fromNamespaceAndPath("cookery_stock_aid", "book_small");
     final StationView view;
     int limit = 1;
     boolean favoritesOnly;
@@ -65,7 +66,7 @@ final class CookbookSource implements BookSource {
         if (reloaded) { manager = currentManager; observedEpoch = recipeEpoch; index = RecipeCatalog.read(manager, view.level().registryAccess()); }
         CompoundTag data = view.state().data(); List<ItemStack> stock = new ArrayList<>();
         for (ItemStack stack : view.state().getItems(Cookbook.TRAY)) if (!stack.isEmpty()) stock.add(stack.copy());
-        if (!data.getString(CookbookLogic.SOURCE).equals("tray")) {
+        if (!CookbookLogic.usesTrayOnly(view.state())) {
             var inventory = mc.player.getInventory();
             for (int i = 0; i < inventory.getContainerSize(); i++) { ItemStack stack = inventory.getItem(i); if (!stack.isEmpty() && !stack.is(Cookbook.ITEM)) stock.add(stack.copy()); }
         }
@@ -89,7 +90,9 @@ final class CookbookSource implements BookSource {
             String note = match.stockReady() ? "Ready" : match.missingTypes() == 0 ? "Vessel" : "−" + match.missingTypes();
             // Our drawer and notes own readiness. Empty display ingredients prevent the native book from
             // silently re-matching against the full player inventory when the selected source is tray-only.
-            result.add(new BookPage(id, entry.result(), List.of(), List.of(), Component.literal(note), entry.station(), id));
+            ItemStack display = entry.result();
+            display.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, display.getHoverName().copy().withStyle(style -> style.withFont(LIST_FONT)));
+            result.add(new BookPage(id, display, List.of(), List.of(), Component.literal(note).withStyle(style -> style.withFont(LIST_FONT)), entry.station(), id));
         }
         if (favoritesOnly) for (String id : favorites) if (!published.containsKey(id)) {
             result.add(new BookPage(id, new ItemStack(net.minecraft.world.item.Items.BARRIER), List.of(), List.of(), Component.literal("Recipe unavailable · remove this favorite if no longer needed"), "Unavailable", id));
@@ -145,30 +148,47 @@ final class CookbookSource implements BookSource {
             String current = id.equals(EMPTY) || (!matches.containsKey(id) && !CookbookLogic.favorites(view.state().data()).contains(id)) ? "" : id;
             if (!displayed.equals(current)) { displayed = current; detailPage = 0; }
         }
-        float x = c.left() + 3, width = c.width() - x - 4, scale = .62f * (previousPreferences == null ? 1 : previousPreferences.detailTextSize() / 100f), y = 4;
+        float x = c.left() + 3, width = c.width() - x - 4, scale = .52f * (previousPreferences == null ? 1 : previousPreferences.detailTextSize() / 100f), y = 4;
         if (page.key().toString().equals(EMPTY)) {
             c.wrapped(Component.literal(favoritesOnly ? "No favorites" : "No suggestions"), x, y, width, scale, 2);
             c.wrapped(Component.literal(emptyReason), x, y + 17, width, scale, 8); return;
         }
-        c.item(page.result(), x, y, 14); y += c.wrapped(page.result().getHoverName(), x + 17, y, width - 17, scale, 2) + 6;
         var match = matches.get(page.key().toString());
         if (match == null) { c.wrapped(Component.literal("Recipe unavailable after reload. You can remove the favorite; its ID is retained."), x, y, width, scale, 6); return; }
         var entry = match.recipe();
+        c.item(entry.result(), x, y, 12);
+        y += Math.max(12, c.wrapped(entry.result().getHoverName(), x + 15, y, width - 15, scale, 3)) + 3;
         String status = match.stockReady() ? "Stock ready" : match.missingTypes() == 0 ? "Needs vessel" : "Missing " + match.missingTypes() + (match.missingTypes() == 1 ? " type" : " types");
-        y += c.wrapped(Component.literal(entry.station() + " · " + (entry.flexible() ? "Flexible" : "Normal") + " · " + status), x, y, width, scale, 3) + 5;
-        float bottom = c.height() - 30;
-        int rows = Math.max(1, (int) ((bottom - y) / (12 * scale + 2)));
+        y += c.wrapped(Component.literal(entry.station() + " · " + (entry.flexible() ? "Flexible" : "Normal")), x, y, width, scale, 2) + 2;
+        y += c.wrapped(Component.literal(status), x, y, width, scale, 2) + 4;
+        float bottom = c.height() - 32;
         var lines = requirements.getOrDefault(page.key().toString(), List.of());
-        detailPages = Math.max(1, (lines.size() + rows - 1) / rows); detailPage = Math.min(detailPage, detailPages - 1);
-        for (int i = detailPage * rows; i < Math.min(lines.size(), (detailPage + 1) * rows); i++) {
-            var row = lines.get(i); Ingredient ingredient = row.ingredient(); ItemStack[] choices = ingredient.getItems();
+        List<List<Requirement>> laidOut = new ArrayList<>(); List<Requirement> current = new ArrayList<>(); float used = 0;
+        for (var row : lines) {
+            float height = requirementHeight(row, width - 11, scale);
+            if (!current.isEmpty() && used + height > Math.max(1, bottom - y)) { laidOut.add(List.copyOf(current)); current.clear(); used = 0; }
+            current.add(row); used += height;
+        }
+        if (!current.isEmpty() || laidOut.isEmpty()) laidOut.add(List.copyOf(current));
+        detailPages = laidOut.size(); detailPage = Math.min(detailPage, detailPages - 1);
+        for (var row : laidOut.get(detailPage)) {
+            Ingredient ingredient = row.ingredient(); ItemStack[] choices = ingredient.getItems();
             if (choices.length > 0) c.item(choices[0], x, y, 8);
-            Component label = ingredientName(ingredient).copy().append(" ×" + row.required()).append(row.missing() == 0 ? " · available" : " · need " + row.missing() + " more");
-            c.tooltip(x, y, width, 10, List.of(label)); c.wrapped(label, x + 11, y, width - 11, scale, 1); y += 12 * scale + 2;
+            Component label = requirementLabel(row); float height = requirementHeight(row, width - 11, scale);
+            c.tooltip(x, y, width, height, List.of(label)); c.wrapped(label, x + 11, y, width - 11, scale, 3); y += height;
         }
         String vessel = entry.vessel().isEmpty() ? "No vessel required" : "Vessel: " + ingredientName(entry.vessel()).getString() + (match.vesselAvailable() ? " · available" : " · needed");
-        c.wrapped(Component.literal(vessel), x, c.height() - 27, width, scale * .9f, 2);
-        c.wrapped(Component.literal(entry.soupBase() == null ? "Wok not checked" : "Base: " + entry.soupBase() + " · station not checked"), x, c.height() - 13, width, scale * .8f, 2);
+        Component vesselText = Component.literal(vessel);
+        c.tooltip(x, c.height() - 29, width, 12, List.of(vesselText));
+        c.wrapped(vesselText, x, c.height() - 29, width, scale * .9f, 2);
+        Component baseText = Component.literal(entry.soupBase() == null ? "Station not checked" : "Base: " + entry.soupBase() + " · station not checked");
+        c.tooltip(x, c.height() - 15, width, 14, List.of(baseText));
+        c.wrapped(baseText, x, c.height() - 15, width, scale * .8f, 3);
+    }
+    private static Component requirementLabel(Requirement row) { return ingredientName(row.ingredient()).copy().append(" ×" + row.required()).append(row.missing() == 0 ? " · available" : " · need " + row.missing() + " more"); }
+    private static float requirementHeight(Requirement row, float width, float scale) {
+        int lines = Minecraft.getInstance().font.split(requirementLabel(row), Math.max(1, (int) (width / scale))).size();
+        return Math.max(8, Math.min(3, lines) * Minecraft.getInstance().font.lineHeight * scale) + 3;
     }
     private static Component ingredientName(Ingredient ingredient) {
         ItemStack[] choices = ingredient.getItems(); return choices.length == 0 ? Component.literal("Unavailable ingredient") : choices.length == 1 ? choices[0].getHoverName() : choices[0].getHoverName().copy().append(" or alternatives");

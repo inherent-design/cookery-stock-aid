@@ -39,7 +39,7 @@ final class NativeReloadJourney {
         var mc = Minecraft.getInstance(); report.put("reloadPhase",phase); report.put("observations",observations);
         if (++wait < 15) return false;
         if (phase == 0) {
-            require(view.state().data().getString(CookbookLogic.SOURCE).equals("all"),"Original inventory source");
+            require(!CookbookLogic.usesTrayOnly(view.state()),"Original inventory source");
             require(selected(view).equals(RECIPE),"Actual first selected recipe is the reviewed flex control");
             before=view.state().data(); recipesBefore=recipeIds(); report.put("originalRecipeCount",recipesBefore.size());
             NativeCookbookJourney.button("Favorite"); next("native_favorite_requested");

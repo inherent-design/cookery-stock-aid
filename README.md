@@ -6,7 +6,7 @@ A held recipe book for discovering what you can cook from the ingredients you ha
 
 ## Cookbook workflow
 
-Open the book to browse Cookery recipes available from its tray and your player inventory. Add ingredients to the tray to focus on those ingredients; changing the tray switches the source to tray-only. Switch between **Tray only** and **Tray + inventory** explicitly whenever needed. Keep tray items and favorite recipes in the book until you remove them.
+Open the book to browse Cookery recipes available from its tray and your player inventory. New books use **Auto**: an empty tray includes your inventory; adding ingredients uses tray only; clearing it includes inventory again. Choose **Tray only** or **Tray + inventory** for a manual source that stays selected through tray changes. Existing books retain their previous explicit source; select Auto to opt in. Keep tray items and favorite recipes in the book until you remove them.
 
 The initial test book is held and supplied with `/give @s cookery_stock_aid:cookbook`; acquisition and any later placed or always-available access remain review decisions. Tray items are real items. Recipe details show ingredient quantities and separate requirements. Selecting a suggestion does not consume ingredients or start cooking.
 

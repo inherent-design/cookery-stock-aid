@@ -4,7 +4,7 @@ This guide owns the selected design and current review choices. A first held-boo
 
 ## Recipe discovery
 
-The held book has a persistent ingredient tray and recipe favorites. Opening it initially uses the tray plus the player's inventory. Adding or changing tray contents switches to tray-only, allowing a player to ask what can be made with particular ingredients. The source control always permits an explicit choice between **Tray only** and **Tray + inventory**.
+The held book has a persistent ingredient tray and recipe favorites. New books initially select **Auto**. Auto uses tray plus player inventory when the tray is empty, tray only when it contains items, and returns to tray plus inventory when cleared. **Tray only** and **Tray + inventory** are manual choices and remain selected when the tray changes. Existing books preserve their explicit source; they can opt into Auto through the source control.
 
 Suggestions must identify the actual loaded recipe and cooking station. Explain missing ingredients, quantities, required soup base, and serving vessel separately. A selected suggestion shows instructions; cooking and item transfer require separate, explicitly named actions if added later. Never consume ingredients merely to inspect a recipe.
 
@@ -20,7 +20,7 @@ Favorites reference recipe IDs, not copied output stacks or executable recipe da
 
 ## Initial candidate defaults
 
-The first candidate uses nine stack slots with ordinary stack limits and refuses nested cookbooks. Favorites and explicit source selection belong to each book. Reopening retains that source; every tray change, including emptying it, selects tray-only. Matching may use a subset of selected stock, but near matches need some actual ingredient stock. Full-player stock includes inventory, equipment, and offhand items, excluding cookbooks. Return all fills ordinary storage only, preserves the held slot, and refuses the entire operation if space is insufficient.
+The first candidate uses nine stack slots with ordinary stack limits and refuses nested cookbooks. Favorites and explicit source selection belong to each book. Reopening retains the selected mode. Only Auto resolves its effective source from current tray contents; manual modes remain unchanged by transfers or Return all. Matching may use a subset of selected stock, but near matches need some actual ingredient stock. Full-player stock includes inventory, equipment, and offhand items, excluding cookbooks. Return all fills ordinary storage only, preserves the held slot, and refuses the entire operation if space is insufficient.
 
 Actual client preferences are the saved missing-type default, whether the inventory drawer opens with the book, remembered recipe presentation, and detail text size. These choices and the temporary pad/item presentation remain reviewable. Normal/flex recipe entries retain separate identities; grouping their presentation more tightly is still open.
 

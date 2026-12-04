@@ -64,14 +64,16 @@ final class CookbookControls implements ScreenOverlay {
     }
     private void update() {
         int w = Minecraft.getInstance().getWindow().getGuiScaledWidth();
-        boolean all = !source.view.state().data().getString(CookbookLogic.SOURCE).equals("tray");
-        List<String> labels = List.of(all ? "Tray + inventory" : "Tray only", source.limit == 0 ? "Ready now" : "Missing up to " + source.limit + (source.limit == 1 ? " type" : " types"),
+        String mode = CookbookLogic.sourceMode(source.view.state().data());
+        String sourceLabel = mode.equals("auto") ? "Auto: " + (CookbookLogic.usesTrayOnly(source.view.state()) ? "tray only" : "tray + inventory")
+                : mode.equals("all") ? "Tray + inventory" : "Tray only";
+        List<String> labels = List.of(sourceLabel, source.limit == 0 ? "Ready now" : "Missing up to " + source.limit + (source.limit == 1 ? " type" : " types"),
                 source.favoritesOnly ? "Show suggestions" : "Show favorites", source.isFavorite() ? "Remove favorite" : "Favorite", "Return all to inventory", "Details " + (source.detailPage + 1) + "/" + source.detailPages, "Read recipe", "Settings");
         String signature = String.join("|", labels);
         if (width != w || !captions.equals(signature)) {
             width = w; captions = signature; buttons.clear(); int x = 9, y = 9;
             List<Runnable> actions = List.of(
-                    () -> source.action(all ? "source_tray" : "source_all", null),
+                    () -> source.action(mode.equals("auto") ? "source_tray" : mode.equals("tray") ? "source_all" : "source_auto", null),
                     () -> { source.limit = (source.limit + 1) % 4; source.refresh(); },
                     () -> { source.favoritesOnly = !source.favoritesOnly; source.refresh(); },
                     () -> source.action("favorite", source.displayed),
@@ -83,7 +85,7 @@ final class CookbookControls implements ScreenOverlay {
                 if (x + measured > width - 9) { x = 9; y += 24; }
                 final Runnable action = actions.get(i);
                 Button b = Button.builder(Component.literal(label), ignored -> { if (!closed && source.view.isFocused()) action.run(); }).bounds(x, y, measured, 20).build();
-                b.setTooltip(Tooltip.create(Component.literal(label))); buttons.add(b); x += measured + 5;
+                b.setTooltip(Tooltip.create(Component.literal(i == 0 ? "Choose Auto, Tray only, or Tray + inventory. Auto uses inventory when the tray is empty and tray only when it has items. Manual choices stay selected when tray contents change." : label))); buttons.add(b); x += measured + 5;
             }
             focus = Math.min(focus, buttons.size() - 1);
         }

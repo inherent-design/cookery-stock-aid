@@ -26,7 +26,7 @@ final class NativeOrderJourney {
         var mc = Minecraft.getInstance(); report.put("orderPhase", phase); report.put("observations", observations);
         if (++wait < 18) return false;
         if (phase == 0) {
-            require(view.state().data().getString(CookbookLogic.SOURCE).equals("all"), "Original initial inventory source");
+            require(!CookbookLogic.usesTrayOnly(view.state()), "Original initial inventory source");
             initial = published(view); observe(view, "initial", report);
             require(initial.equals(nativeRows(view)), "Initial native rows follow published rank");
             var at = FocusScreen.slotCenter(1); require(at != null, "Actual inventory slot visible"); click(at[0],at[1]); next("native_egg_pickup_requested");
@@ -40,7 +40,7 @@ final class NativeOrderJourney {
         } else if (phase == 3) {
             if (view.state().getItem(Cookbook.slot(0)).getCount() != 5) return false;
             require(mc.player.inventoryMenu.getCarried().isEmpty() && mc.player.getInventory().getItem(1).isEmpty(), "Five eggs conserved");
-            require(view.state().data().getString(CookbookLogic.SOURCE).equals("tray"), "Actual tray change selected tray-only");
+            require(CookbookLogic.usesTrayOnly(view.state()), "Actual tray change selected tray-only");
             List<String> ranked = published(view); require(!ranked.equals(initial), "Changed stock has a distinct published ranking");
             observe(view, "trayOnly", report);
             require(ranked.equals(nativeRows(view)), "Native rows follow new published ready/shortage order after stock changes");

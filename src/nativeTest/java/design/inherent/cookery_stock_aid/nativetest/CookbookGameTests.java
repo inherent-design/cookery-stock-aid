@@ -143,7 +143,7 @@ public final class CookbookGameTests {
             o.click(new Target.Inventory(1)); o.click(new Target.Station(Cookbook.slot(0)));
             h.assertTrue(o.station.state().getItem(Cookbook.slot(0)).getCount() == 5, "Native transfer puts all five eggs in tray");
             h.assertTrue(o.player.getInventory().getItem(1).isEmpty() && o.player.inventoryMenu.getCarried().isEmpty(), "No duplicate inventory/cursor eggs");
-            h.assertTrue(o.station.state().data().getString("source").equals("tray"), "Tray change switches source");
+            h.assertTrue(o.station.state().data().getString("source").equals("auto") && CookbookLogic.usesTrayOnly(o.station.state()), "Auto uses the populated tray without replacing its selected mode");
             o.action("source_all", null, o.revision());
             h.assertTrue(o.station.state().data().getString("source").equals("all"), "Explicit source changes through native dispatch");
             Diegesis.close(o.player);
@@ -159,6 +159,29 @@ public final class CookbookGameTests {
             h.assertTrue(o.manager.openHeldWithoutChannelCheck(o.player, InteractionHand.MAIN_HAND, o.key, frame), "Serialized book reopens through native held manager");
             var reopened = Diegesis.activeStation(h.getLevel(), o.key).orElseThrow();
             h.assertTrue(reopened != o.station && reopened.heldStack() == decoded && reopened.state().getItem(Cookbook.slot(0)).getCount() == 5 && reopened.state().data().getString("source").equals("all"), "New native session reads the same serialized tray and source");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = "empty") public static void autoSourceRespectsManualChoices(GameTestHelper h) {
+        try (Open o = open(h)) {
+            h.assertTrue(CookbookLogic.sourceMode(o.station.state().data()).equals("auto") && !CookbookLogic.usesTrayOnly(o.station.state()), "A new empty book defaults to Auto with inventory");
+            o.player.getInventory().setItem(1, new ItemStack(Items.EGG, 5));
+            o.click(new Target.Inventory(1)); o.click(new Target.Station(Cookbook.slot(0)));
+            h.assertTrue(CookbookLogic.sourceMode(o.station.state().data()).equals("auto") && CookbookLogic.usesTrayOnly(o.station.state()), "Adding items makes Auto tray-only");
+            o.action("source_all", null, o.revision());
+            o.click(new Target.Station(Cookbook.slot(0))); o.click(new Target.Inventory(1));
+            o.click(new Target.Inventory(1)); o.click(new Target.Station(Cookbook.slot(0)));
+            h.assertTrue(CookbookLogic.sourceMode(o.station.state().data()).equals("all") && !CookbookLogic.usesTrayOnly(o.station.state()), "Manual inventory survives tray removal and addition");
+            o.action("source_tray", null, o.revision()); o.action("return_all", null, o.revision());
+            h.assertTrue(CookbookLogic.sourceMode(o.station.state().data()).equals("tray") && CookbookLogic.usesTrayOnly(o.station.state()), "Clearing does not replace manual Tray only");
+            o.action("source_auto", null, o.revision());
+            h.assertTrue(!CookbookLogic.usesTrayOnly(o.station.state()), "Selecting Auto on an empty tray includes inventory again");
+            o.click(new Target.Inventory(1)); o.click(new Target.Station(Cookbook.slot(0)));
+            h.assertTrue(CookbookLogic.usesTrayOnly(o.station.state()), "Auto becomes tray-only again after an addition");
+            o.action("return_all", null, o.revision());
+            h.assertTrue(CookbookLogic.sourceMode(o.station.state().data()).equals("auto") && !CookbookLogic.usesTrayOnly(o.station.state()), "Clearing a previously populated Auto tray returns to inventory");
+            h.assertTrue(o.player.getInventory().getItem(1).getCount() == 5 && o.player.inventoryMenu.getCarried().isEmpty(), "All source changes conserve the five eggs");
         }
         h.succeed();
     }

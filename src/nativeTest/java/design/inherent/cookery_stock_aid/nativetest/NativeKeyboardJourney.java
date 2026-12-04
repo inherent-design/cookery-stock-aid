@@ -40,7 +40,7 @@ final class NativeKeyboardJourney {
             if (!DiegesisClient.isStationScreen(mc.screen)) return false;
             require(focused().equals("Settings"), "Child return retains the original Settings focus");
             press(GLFW.GLFW_KEY_TAB, 0);
-            require(focused().equals("Tray + inventory"), "Forward Tab wraps from final to first action");
+            require(focused().equals("Auto: tray + inventory"), "Forward Tab wraps from final to first action");
             press(GLFW.GLFW_KEY_TAB, GLFW.GLFW_MOD_SHIFT);
             require(focused().equals("Settings"), "Reverse Tab wraps back to final action");
             mc.options.guiScale().set(originalScale == 3 ? 4 : 3); mc.resizeDisplay();

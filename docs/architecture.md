@@ -8,7 +8,7 @@
 
 Cookery owns loaded recipes, native station matching, cooking, quality, and outputs. Stock-Aid reads those recipes to publish suggestions; it must not claim that a suggestion executed a native recipe. Normal/flex precedence and stockpot requirements remain visible.
 
-Diegesis owns the held station's slot transport, open/close lifecycle, and synchronized station state. Stock-Aid supplies its schema, rules, cached suggestion model, source selection, and favorites. Persistent mutations must use the public state API under that lifecycle. Do not save a second copy over an active station's state.
+Diegesis owns the held station's slot transport, open/close lifecycle, and synchronized station state. Stock-Aid supplies its schema, rules, cached suggestion model, source selection, and favorites. Persistent source mode is Auto, Tray only, or Tray + inventory. Auto derives its effective source from tray occupancy without rewriting the selected mode; manual choices and older books’ explicit choices remain unchanged by tray edits. Persistent mutations must use the public state API under that lifecycle. Do not save a second copy over an active station's state.
 
 Diegesis also owns session-local book selection memory. Stock-Aid waits for the synchronized book UUID and preferences before opening the native book, then lets that memory restore the selection when enabled. When disabled, opening selects the first suggestion. Automatic fallback after a recipe disappears applies after restoration. Neither selection memory nor a client preference writes persistent server book data; favorites, tray items, and explicit source remain on the book.
 
