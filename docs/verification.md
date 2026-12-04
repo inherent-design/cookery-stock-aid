@@ -1,5 +1,13 @@
 # Verification
 
+## Compact controls and requirement icons
+
+The dev.8 product changes only the owned client controls, behavior routing, and recipe presentation over the same dependency tuple. Its compact toolbar preserves the Auto and missing-one defaults, makes manual sources explicit in Filters, and keeps item recovery and Settings in Actions. Actual native input checks cover ten menu observations: default selections, keyboard Settings/return, manual and Auto selection, bounded limit changes, menu-only Escape, outside dismissal, and retained focus and non-overlapping bounds at 570×320. The original drawer submits Bowl and Cookery's registered Water Bucket display for a loaded soup, retains missing ingredient quantities, and omits the station disclaimer from both page text and narration. Native screenshots were inspected; one soup screenshot includes a focused-button tooltip over part of the footer. Unknown/iconless base fallbacks are source-checked, not separately native-qualified, and narration content is checked without certifying audio output.
+
+The actual book writer also passes tray pickup/drop, manual source retention, favorite, Settings round trip, close/reopen, Return all, and Auto before normal world save. A fresh JVM restores the same book UUID, five eggs, Auto, and favorite, then returns all five once and resolves empty Auto to inventory. All three successful wrappers exit zero, exact native PIDs are absent, and desktop access is released before readback; independent child exit codes are not exported. The prior complete lifecycle and broader settings qualification is retained as scoped carry, not rerun here.
+
+The 385 headless cases, twelve actual required server GameTests, seven tooling cases, artifact checks, formatting, workflow syntax, and source-secret scan pass. Dependencies and their retained security inventory are unchanged. Two negatives remain: the first server invocation exits Gradle successfully but never runs tests because the excluded fixture still names dev.7; test admission now derives its exact version from Gradle, and the subsequent twelve-test log is the acceptance evidence. The first menu observer checks the previous button object's focus in the same event that dismisses it. The corrected observer proves immediate menu dismissal and retained trigger identity, then checks actual focus after the next native frame. Product bytes are unchanged across that test correction.
+
 The current gameplay source is unreleased. Keep native server, real client, packaging, hosted, and playtest evidence distinct. The original bootstrap and admission snapshots below remain historical evidence; they do not qualify the new cookbook.
 
 ## Current cookbook development

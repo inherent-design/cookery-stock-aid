@@ -21,6 +21,8 @@ Read the released [Cookery source and recipe data](https://github.com/Kaleidosco
 
 `ModRecipes` exposes `POT_RECIPE`, `FLEX_POT_RECIPE`, `STOCKPOT_RECIPE`, and `FLEX_STOCKPOT_RECIPE`. `BaseRecipe.RECIPES_SIZE` is nine input positions, including repeats or padded empty entries. It is not nine unique ingredient types. Normal recipes match quantities; flex matching deduplicates by item identity. Native normal lookup precedes flex lookup. Preserve tag predicates, components where meaningful, soup bases, vessels, and native quality behavior.
 
+For soup-base presentation, `SoupBaseManager.getSoupBase(id)` exposes the registered `ISoupBase`, whose `getDisplayStack()` supplies its actual item icon. Stock-Aid copies these displays when rebuilding the recipe index. Unknown or iconless bases retain their ID as text, and serving vessels use their real ingredient alternatives. Neither display establishes a nearby station's contents or changes the recipe's requirements.
+
 The stockpot Pre match event is not a reliable hard override: the inspected implementation continues native lookup afterward. No Cookery match override is implemented here. Prefer read-only recipe discovery before selecting any intervention in native cooking.
 
 ## Diegesis

@@ -2,7 +2,7 @@
 
 A held recipe book for discovering what you can cook from the ingredients you have.
 
-**Unreleased development:** the held cookbook, real persistent tray, Cookery suggestions, favorites, and shared configuration are implemented. Native server, client save/reopen, and representative settings checks pass. Server-side death/drop and dimension-travel controls also pass. An isolated pack candidate is available for review; connected-client lifecycle, remote playtest, accessibility, and delivery qualification remain open. There is no public gameplay release.
+**Unreleased development:** the held cookbook, real persistent tray, Cookery suggestions, favorites, and shared configuration are implemented. Native server, client save/reopen, and representative settings checks pass. Server-side death/drop and dimension-travel controls also pass. A pack candidate is available for review; connected-client lifecycle, broader accessibility, and delivery qualification remain open. There is no public gameplay release.
 
 ## Cookbook workflow
 
@@ -12,7 +12,7 @@ The initial test book is held and supplied with `/give @s cookery_stock_aid:cook
 
 Suggestions use a missing-ingredient-type limit: Ready now, or up to one, two, or three short types. Several missing units of the same ingredient count once; details retain exact quantities. Near matches use some of your selected stock, and ready stock sorts first. Vessels and soup bases remain separate requirements; the book does not inspect a cooking station. The initial index covers normal/flex wok and stockpot recipes. Other Cookery processors are not yet indexed.
 
-The native book supplies search and page controls. Stock-Aid adds source/filter/favorite controls, Return all to inventory, recipe narration, and Settings. Tab reaches those controls and Enter activates one. Return all refuses when ordinary inventory storage lacks space; it does not delete or drop tray contents. Favorites live on the book. Remember selection restores the selected recipe when reopening that book during the current game session; favorites survive game restarts. Preferences use one re:form draft/save workflow; client preferences do not control server inventory authority.
+The native book supplies search and page controls. Stock-Aid's compact toolbar keeps Filters and favorites visible, with recipe details, narration, Return all to inventory, and Settings in Actions. The source and missing-type limit remain visible below the buttons. New preferences default to up to one missing type. Tab reaches the controls, Enter activates one, and Escape dismisses an open menu before the native book. Return all refuses when ordinary inventory storage lacks space; it does not delete or drop tray contents. Favorites live on the book. Remember selection restores the selected recipe when reopening that book during the current game session; favorites survive game restarts. Preferences use one re:form draft/save workflow; client preferences do not control server inventory authority.
 
 ## Target and dependencies
 
