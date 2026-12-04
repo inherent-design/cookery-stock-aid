@@ -22,7 +22,7 @@ import org.lwjgl.glfw.GLFW;
 
 /** Unavailable preferences, native item recovery, persistent retry failure, and explicit fixture-file repair. */
 final class NativeUnavailableJourney {
-    private static int phase, wait;
+    private static int phase, wait, readyTicks;
     private static byte[] malformed, repair;
     private static Path file;
     private static UUID bookId;
@@ -67,9 +67,12 @@ final class NativeUnavailableJourney {
             // This is controlled external repair of the owned fixture, not a shared Save action.
             Files.write(file,repair);click("Retry");next("controlled_fixture_file_repair_then_native_retry");
         }else if(phase==4){
-            if(settings().status().lifecycle()!=ClientFileSettings.Lifecycle.READY)return false;
+            if(settings().status().lifecycle()!=ClientFileSettings.Lifecycle.READY){readyTicks=0;return false;}
+            if(++readyTicks<5)return false;
             require(Arrays.equals(Files.readAllBytes(file),repair),"Successful Retry reads the exact repaired input without replacing it");
             require(CookbookPreferences.current().orElseThrow().equals(new CookbookPreferences.Values(1,true,true,100)),"Actual original owner publishes repaired preferences");
+            String narration=mc.screen.getNarrationMessage().getString();report.put("recoveredNarration",narration);
+            require(!narration.contains("Malformed JSON document"),"Recovered workflow must not retain the old malformed-source error in native narration");
             report.put("recoveredStatus",settings().status().toString());capture("settings-recovered.png");mc.screen.onClose();next("native_return_after_source_recovery");
         }else if(phase==5){
             if(!com.pockyl.diegesis.api.client.DiegesisClient.isStationScreen(mc.screen))return false;
