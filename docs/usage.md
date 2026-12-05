@@ -18,7 +18,7 @@ Expand the inventory drawer, pick up an inventory stack, and select a tray slot 
 
 ## Find ready recipes and near matches
 
-The missing-ingredient slider runs from 0 to 3. **Ready only** at zero requires the ingredients and serving vessel to be available in the selected stock. A positive limit also permits recipes that use some of that stock but are short up to that many ingredient types. Needing two more rice counts as one short type; recipe details show the unit deficit. A vessel alone does not produce unrelated suggestions.
+The **Missing ingredients upto** row has four evenly distributed buttons, 0 through 3. The selected value has a visible border. **Ready only** at zero requires the ingredients and serving vessel to be available in the selected stock. A positive limit also permits recipes that use some of that stock but are short up to that many ingredient types. Needing two more rice counts as one short type; recipe details show the unit deficit. A vessel alone does not produce unrelated suggestions.
 
 The limit counts ingredient shortages, not soup bases or vessels. Those requirements are shown separately, and stock readiness does not verify station contents. Normal and flexible variants keep separate identities and quantities. Ready stock sorts first, followed by fewer missing types, then result name and recipe ID.
 
@@ -35,9 +35,13 @@ Use the book's search tab and page controls to narrow the suggestions. While typ
 | Return all to inventory           | Return the tray's real items if the complete transfer fits.           |
 | Settings                          | Open client preferences without replacing the book's inventory owner. |
 
-The last four actions use icons with full tooltip and narration text. Tab moves through toolbar controls, and Enter activates a focused control. On the focused missing-type slider, Left/Right changes one step and Home/End selects an endpoint. Escape dismisses Filters before reaching the book; a pinned inventory drawer may consume another Escape before the book closes.
+The last four actions use icons with full tooltip and narration text. Tab moves through toolbar controls, and Enter activates a focused control. In the missing-ingredient row, Tab reaches each choice, Left/Right selects the adjacent value, and Home/End selects an endpoint. Pointer tooltips disappear when the pointer leaves the control; keyboard focus retains its tooltip and narration. Escape dismisses Filters before reaching the book; a pinned inventory drawer may consume another Escape before the book closes.
 
 The favorites list shows saved recipes regardless of the current stock or missing-ingredient limit. Favorites remain on the book across saves and game restarts, with a maximum of 512 references. If a recipe disappears after reload, its favorite remains visible as unavailable and can be removed. Remembering the last selected recipe is a separate client preference and lasts only for the current game session.
+
+Recipe details show the dish's hunger and saturation values below its icon and name. These are per item, read from the displayed recipe result; cooking quality and the player's current hunger/saturation limits can change actual restoration. Unavailable food data is labeled instead of shown as zero.
+
+Ingredient rows show the name and required quantity. Only shortages add another line, such as **1 missing**, in red. The vessel icon sits beside a two-line label and value, without an availability suffix. The recipe's overall stock status continues to account for the vessel.
 
 ## Change client settings
 
@@ -45,7 +49,7 @@ Open Settings from the book or the mod's registered configuration entry. Edit th
 
 | Setting                          | Saved key          | Domain and default                     | Applies after saving                                                                             |
 | -------------------------------- | ------------------ | -------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Default missing ingredient limit | `missing_types`    | Integer 0 to 3; default 1              | On the book's next update. The Filters slider changes the live browsing limit separately.        |
+| Default missing ingredient limit | `missing_types`    | Integer 0 to 3; default 1              | On the book's next update. The Filters buttons change the live browsing limit separately.        |
 | Open inventory drawer            | `inventory_open`   | Boolean; default true                  | On reopening the book.                                                                           |
 | Remember selected recipe         | `remember_recipe`  | Boolean; default true                  | On reopening; selection memory is session-local.                                                 |
 | Recipe detail text size          | `detail_text_size` | Integer 90 to 120 percent; default 100 | On the book's next update.                                                                       |

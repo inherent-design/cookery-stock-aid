@@ -1,6 +1,16 @@
 # Verification
 
-The [public release](https://github.com/inherent-design/cookery-stock-aid/releases/tag/v0.1.0) is built from tagged source `48bde557`. Later excluded observers exercise the same twenty-two production classes; they do not replace or republish the release assets. This guide records completed checks and their limits; documentation edits do not rerun or broaden them. Use [testing](testing.md) to prepare a new check. [Earlier qualification notes](https://github.com/inherent-design/cookery-stock-aid/blob/1cd0b0951c0a1a5348f69d7b486b6080729780cc/docs/verification.md) retain the candidate history and original failures.
+The original [public release](https://github.com/inherent-design/cookery-stock-aid/releases/tag/v0.1.0) is built from tagged source `48bde557`. The later excluded observers recorded below exercised its same twenty-two production classes; they did not replace or republish those release assets. This guide records completed checks and their limits; documentation edits do not rerun or broaden them. Use [testing](testing.md) to prepare a new check. [Earlier qualification notes](https://github.com/inherent-design/cookery-stock-aid/blob/1cd0b0951c0a1a5348f69d7b486b6080729780cc/docs/verification.md) retain the candidate history and original failures.
+
+## Maintenance UI validation (0.1.1)
+
+The client patch replaces the missing-ingredient slider with four justified choices and separates pointer focus from keyboard focus for toolbar tooltips. Dish details add per-item hunger/saturation, remove availability suffixes, put a vessel name below its label, and show only shortages as separate red text. Dependencies, recipe matching, server action IDs, saved keys/defaults, and item authority are unchanged.
+
+The required build passes the 26 loader, 78 provider-admission, and 305 allocation checks; seven tooling tests, artifact inspection, formatting, and workflow syntax also pass. One 69.09-second real-client journey exercises all four choices, equal widths/gaps and full-row alignment, keyboard endpoints, pointer tooltip dismissal, retained keyboard tooltips, narrow layout, Settings return, and tilt save/close/reopen at 0, 90, and 42. Server book state and tray placement remain unchanged. The wrapper exits zero, its observed native PID and wrapper are absent, and desktop access is released; original fixture preferences are restored after retirement.
+
+In the same loaded client, the original drawer is exercised through a 112×150 recording canvas: 28 nutrition rows, 18 separately positioned red shortage rows, and 28 vessel rows pass the layout assertions, including ingredient/footer separation. That is a draw-call/style check, not a pixel assertion. Original normal/narrow filter screenshots and the dish detail screenshot are viewed: the four choices span the row, nutrition appears below the dish, available ingredients have no suffix, and Bowl appears beneath Vessel. The screenshots do not independently certify every missing-row color or every data-pack dish. Nutrition describes the displayed result stack; actual cooking quality and player limits may change restoration.
+
+Earlier server, networking, search, cost, security, and release evidence follows with its original scope. This client patch does not rerun or broaden those historical matrices. Final hosted checks and public artifact identity belong to the release record.
 
 ## Coverage at a glance
 
@@ -10,7 +20,7 @@ The [public release](https://github.com/inherent-design/cookery-stock-aid/releas
 | Recipe and item rules      | Matching/allocation controls, authority/refusal, capacity, components, and server lifecycle.                                 | [Server checks](#recipes-and-server-authority)                    |
 | Saved books and networking | Integrated save/reopen and actual loopback writer/reconnect.                                                                 | [Sessions and persistence](#native-book-sessions-and-persistence) |
 | Client preferences         | Invalid/staged/save/reopen and unavailable-file Retry recovery.                                                              | [Settings and recovery](#settings-errors-and-recovery)            |
-| Input and presentation     | Toolbar, slider, search, focus, reflow, pose, and inspected images.                                                          | [Interface](#interface-and-input)                                 |
+| Input and presentation     | Toolbar, discrete filter choices, search, focus, reflow, pose, and inspected images.                                         | [Interface](#interface-and-input)                                 |
 | Runtime cost and storage   | Loaded-catalog timings, publication reuse, same-book reopen observations, and owned-state limits.                            | [Cost and retention](#cost-and-retention)                         |
 
 ## Checked build and delivery

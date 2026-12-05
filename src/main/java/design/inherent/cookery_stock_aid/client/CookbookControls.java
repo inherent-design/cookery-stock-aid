@@ -7,7 +7,6 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -22,8 +21,7 @@ final class CookbookControls implements ScreenOverlay {
     private int width = -1, height = -1, bottom, summaryY, panelX, panelY, panelWidth, panelBottom;
     private String focus = "", captions = "";
     private Menu menu = Menu.NONE;
-    private MissingSlider slider;
-    private boolean closed, dragging;
+    private boolean closed, keyboardFocus;
     private net.minecraft.client.gui.screens.Screen settingsParent;
     CookbookControls(CookbookSource source) { this.source = source; }
     void open() { closed = false; }
@@ -38,16 +36,11 @@ final class CookbookControls implements ScreenOverlay {
     @Override public boolean contains(double x, double y) {
         return !closed && (menu != Menu.NONE || x >= 4 && x < width - 4 && y >= 4 && y <= bottom);
     }
-    @Override public void onClosed() { closed = true; dragging = false; menu = Menu.NONE; captions = ""; }
+    @Override public void onClosed() { closed = true; menu = Menu.NONE; captions = ""; }
     @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float tick) {
         if (closed) return;
         update(); var mc = Minecraft.getInstance(); var font = mc.font;
-        // ScreenOverlay has no drag/release callback. Capture starts only on this slider's click;
-        // continue it using the original mouse button state, and drop it on release/focus loss.
-        if (dragging) {
-            if (menu == Menu.FILTERS && source.view.isFocused() && slider.active && mc.mouseHandler.isLeftPressed()) slider.dragTo(mouseX);
-            else dragging = false;
-        }
+        if (!keyboardFocus && buttons.stream().noneMatch(b -> b.isMouseOver(mouseX, mouseY))) setFocus("", false);
         graphics.fill(4, 4, width - 4, bottom, 0xEE202020);
         for (int i = 0; i < Math.min(7, buttons.size()); i++) buttons.get(i).render(graphics, mouseX, mouseY, tick);
         graphics.drawWordWrap(font, Component.literal(summary()), 13, summaryY, width - 22, 0xFFE8E8E8);
@@ -57,42 +50,32 @@ final class CookbookControls implements ScreenOverlay {
             graphics.fill(panelX - 3, panelY - 3, panelX + panelWidth + 3, panelBottom + 3, 0xFFAAAAAA);
             graphics.fill(panelX - 2, panelY - 2, panelX + panelWidth + 2, panelBottom + 2, 0xFF303030);
             graphics.drawString(font, "Ingredient source", panelX + 5, panelY + 4, 0xFFE8E8E8, false);
-            graphics.drawString(font, "Missing ingredient types", panelX + 5, panelY + 92, 0xFFE8E8E8, false);
+            graphics.drawString(font, "Missing ingredients upto", panelX + 5, panelY + 92, 0xFFE8E8E8, false);
             for (int i = 7; i < buttons.size(); i++) buttons.get(i).render(graphics, mouseX, mouseY, tick);
-            slider.render(graphics, mouseX, mouseY, tick);
         }
         // Draw only this layer's tooltip, after all its content. Never queue a toolbar tooltip
         // through the enclosing screen while a filter panel covers the book.
-        Component tip = null;
-        for (int i = menu == Menu.NONE ? 0 : 7; i < buttons.size(); i++) {
-            Button b = buttons.get(i);
-            if (b.isMouseOver(mouseX, mouseY) || tip == null && b.isFocused()) tip = Component.literal(ids.get(i).equals("filters")
-                    ? "Choose Auto or a manual source and a missing-type limit. Tab moves between controls; Escape dismisses the menu." : b.getMessage().getString());
-        }
-        if (menu == Menu.FILTERS && (slider.isHoveredOrFocused())) tip = Component.literal(slider.getMessage().getString() + ". Drag, or use Left and Right; Home and End select 0 and 3.");
+        Button tooltipButton = tooltipButton(mouseX, mouseY);
+        Component tip = tooltipButton == null ? null : description(tooltipButton);
         if (tip != null) {
             graphics.pose().pushPose();
             graphics.pose().translate(0, 0, 500);
-            graphics.renderTooltip(font, font.split(tip, Math.max(40, Math.min(260, width - 24))), mouseX, mouseY);
+            graphics.renderTooltip(font, font.split(tip, Math.max(40, Math.min(260, width - 24))),
+                    keyboardFocus ? tooltipButton.getX() + tooltipButton.getWidth() / 2 : mouseX,
+                    keyboardFocus ? tooltipButton.getY() + tooltipButton.getHeight() : mouseY);
             graphics.pose().popPose();
         }
     }
     @Override public boolean mouseClicked(double x, double y, int button) {
         if (closed || !source.view.isFocused()) return true;
         update();
-        if (menu == Menu.FILTERS && slider.active && slider.isMouseOver(x, y)) {
-            if (button == 0) { setFocus("missing", false); slider.mouseClicked(x, y, button); dragging = true; }
-            return true;
-        }
         for (int i = 0; i < buttons.size(); i++) {
             Button b = buttons.get(i);
             if (b.active && b.isMouseOver(x, y)) { setFocus(ids.get(i), false); b.mouseClicked(x, y, button); return true; }
         }
+        setFocus("", false);
         if (menu != Menu.NONE && !(x >= panelX && x <= panelX + panelWidth && y >= panelY && y <= panelBottom)) dismiss();
         return true;
-    }
-    @Override public void mouseScrolled(double x, double y, double amount) {
-        if (!closed && source.view.isFocused() && menu == Menu.FILTERS && slider.active && slider.isMouseOver(x, y)) slider.step(amount > 0 ? 1 : amount < 0 ? -1 : 0);
     }
     boolean key(int key, int modifiers) {
         if (closed || !source.view.isFocused()) return false;
@@ -101,7 +84,6 @@ final class CookbookControls implements ScreenOverlay {
         if (key == GLFW.GLFW_KEY_TAB) {
             var available = new ArrayList<String>();
             for (int i = 0; i < buttons.size(); i++) if (buttons.get(i).active && (menu == Menu.NONE || i >= 7)) available.add(ids.get(i));
-            if (menu == Menu.FILTERS && slider.active) available.add("missing");
             if (available.isEmpty()) return menu != Menu.NONE;
             boolean reverse = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
             int current = available.indexOf(focus);
@@ -109,15 +91,16 @@ final class CookbookControls implements ScreenOverlay {
                     : Math.floorMod(current + (reverse ? -1 : 1), available.size())), true);
             return true;
         }
-        if (menu == Menu.FILTERS && focus.equals("missing") && slider.active) {
-            switch (key) {
-                case GLFW.GLFW_KEY_LEFT -> slider.step(-1);
-                case GLFW.GLFW_KEY_RIGHT -> slider.step(1);
-                case GLFW.GLFW_KEY_HOME -> slider.choose(0);
-                case GLFW.GLFW_KEY_END -> slider.choose(3);
-                default -> { return true; }
-            }
-            Minecraft.getInstance().getNarrator().sayNow(slider.getMessage()); return true;
+        if (menu == Menu.FILTERS && focus.startsWith("missing_") && source.settingsReady()) {
+            int selected = Integer.parseInt(focus.substring("missing_".length()));
+            int next = switch (key) {
+                case GLFW.GLFW_KEY_LEFT -> Math.max(0, selected - 1);
+                case GLFW.GLFW_KEY_RIGHT -> Math.min(3, selected + 1);
+                case GLFW.GLFW_KEY_HOME -> 0;
+                case GLFW.GLFW_KEY_END -> 3;
+                default -> -1;
+            };
+            if (next >= 0) { chooseMissing(next); setFocus("missing_" + next, true); return true; }
         }
         int current = ids.indexOf(focus);
         if (current >= 0 && (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER || key == GLFW.GLFW_KEY_SPACE)) {
@@ -126,18 +109,16 @@ final class CookbookControls implements ScreenOverlay {
         return menu != Menu.NONE;
     }
     private void setFocus(String id, boolean narrate) {
-        focus = id;
+        focus = id; keyboardFocus = narrate;
         for (int i = 0; i < buttons.size(); i++) buttons.get(i).setFocused(ids.get(i).equals(id));
-        if (slider != null) slider.setFocused(id.equals("missing"));
         int index = ids.indexOf(id);
-        if (narrate && index >= 0) Minecraft.getInstance().getNarrator().sayNow(buttons.get(index).getMessage());
-        else if (narrate && id.equals("missing")) Minecraft.getInstance().getNarrator().sayNow(slider.getMessage());
+        if (narrate && index >= 0) Minecraft.getInstance().getNarrator().sayNow(description(buttons.get(index)));
     }
     private void toggleFilters() {
         if (menu == Menu.FILTERS) { dismiss(); return; }
-        menu = Menu.FILTERS; captions = ""; update(); setFocus("auto", true);
+        menu = Menu.FILTERS; captions = ""; update(); setFocus("auto", keyboardFocus);
     }
-    private void dismiss() { focus = "filters"; menu = Menu.NONE; dragging = false; captions = ""; }
+    private void dismiss() { focus = "filters"; menu = Menu.NONE; captions = ""; }
     private String sourceLabel() {
         String mode = CookbookLogic.sourceMode(source.view.state().data());
         return mode.equals("auto") ? "Auto: " + (CookbookLogic.usesTrayOnly(source.view.state()) ? "tray only" : "tray + inventory")
@@ -166,7 +147,7 @@ final class CookbookControls implements ScreenOverlay {
                     case 3 -> add("details", label, x, y, measured, source::nextDetails, true);
                     case 4 -> add("read", label, x, y, measured, () -> mc.getNarrator().sayNow(source.spokenRecipe()), true);
                     case 5 -> add("return", label, x, y, measured, () -> source.action("return_all", null), true);
-                    case 6 -> add("settings", label, x, y, measured, () -> { menu = Menu.NONE; dragging = false; focus = "settings"; settingsParent = mc.screen; mc.setScreen(CookbookPreferences.screen(settingsParent)); }, true);
+                    case 6 -> add("settings", label, x, y, measured, () -> { menu = Menu.NONE; focus = "settings"; settingsParent = mc.screen; mc.setScreen(CookbookPreferences.screen(settingsParent)); }, true);
                 }
                 x += measured + 5;
             }
@@ -179,8 +160,15 @@ final class CookbookControls implements ScreenOverlay {
                     String label = choice.equals("auto") ? "Auto" : choice.equals("tray") ? "Tray only" : "Tray + inventory";
                     add(choice, label + (mode.equals(choice) ? " (selected)" : ""), panelX + 5, py, panelWidth - 10, () -> source.action("source_" + choice, null), false); py += 24;
                 }
-                if (slider == null) slider = new MissingSlider();
-                slider.setX(panelX + 5); slider.setY(panelY + 105); slider.setWidth(panelWidth - 10); slider.sync();
+                int contentWidth = panelWidth - 10, distributed = contentWidth - 12;
+                for (int value = 0; value <= 3; value++) {
+                    int chosen = value, left = panelX + 5 + value * distributed / 4 + value * 4;
+                    int right = panelX + 5 + (value + 1) * distributed / 4 + value * 4;
+                    var builder = Button.builder(Component.literal(Integer.toString(value)), ignored -> {
+                        if (!closed && source.view.isFocused()) chooseMissing(chosen);
+                    }).bounds(left, panelY + 105, right - left, 20);
+                    buttons.add(builder.build(b -> new MissingButton(b, chosen))); ids.add("missing_" + value);
+                }
                 panelBottom = panelY + 130;
             }
         }
@@ -190,7 +178,6 @@ final class CookbookControls implements ScreenOverlay {
             if (List.of("favorite", "read").contains(id) && source.displayed.isEmpty()) b.active = false;
             if (id.equals("details") && source.detailPages <= 1) b.active = false;
         }
-        if (slider != null) { slider.active = source.settingsReady(); slider.setFocused(focus.equals("missing")); }
     }
     private void add(String id, String label, int x, int y, int w, Runnable action, boolean iconOnly) {
         String icon = switch (id) {
@@ -209,14 +196,34 @@ final class CookbookControls implements ScreenOverlay {
         Button b = icon == null ? builder.build() : builder.build(value -> new IconButton(value, icon, iconOnly));
         buttons.add(b); ids.add(id);
     }
-    private final class MissingSlider extends AbstractSliderButton {
-        MissingSlider() { super(0, 0, 100, 20, Component.empty(), source.limit / 3.0); updateMessage(); }
-        void sync() { value = source.limit / 3.0; updateMessage(); }
-        void choose(int limit) { int next = Math.clamp(limit, 0, 3); value = next / 3.0; if (source.limit != next) { source.limit = next; source.refresh(); } updateMessage(); }
-        void step(int delta) { choose(source.limit + delta); }
-        void dragTo(double x) { choose((int)Math.round(3 * Math.clamp((x - getX() - 4) / (getWidth() - 8), 0, 1))); }
-        @Override protected void updateMessage() { setMessage(Component.literal(missingLabel(source.limit))); }
-        @Override protected void applyValue() { choose((int)Math.round(value * 3)); }
+    private void chooseMissing(int value) {
+        if (source.limit != value) { source.limit = value; source.refresh(); }
+    }
+    private Button tooltipButton(int x, int y) {
+        Button focused = null;
+        for (int i = menu == Menu.NONE ? 0 : 7; i < buttons.size(); i++) {
+            Button b = buttons.get(i);
+            if (b.isMouseOver(x, y)) return b;
+            if (keyboardFocus && b.isFocused()) focused = b;
+        }
+        return focused;
+    }
+    private Component description(Button button) {
+        int at = buttons.indexOf(button); String id = ids.get(at);
+        if (id.equals("filters")) return Component.literal("Choose Auto or a manual source and a missing-ingredient limit. Tab moves between controls; Escape dismisses the menu.");
+        if (id.startsWith("missing_")) {
+            int value = Integer.parseInt(id.substring("missing_".length()));
+            return Component.literal(missingLabel(value) + (source.limit == value ? " (selected)" : ""));
+        }
+        return button.getMessage();
+    }
+    private final class MissingButton extends Button {
+        private final int limit;
+        MissingButton(Button.Builder builder, int limit) { super(builder); this.limit = limit; }
+        @Override protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float tick) {
+            super.renderWidget(graphics, mouseX, mouseY, tick);
+            if (source.limit == limit) graphics.renderOutline(getX(), getY(), getWidth(), getHeight(), 0xFFFFD37F);
+        }
     }
     /** Native input and full narration; action-only buttons draw their reviewed glyph at the center. */
     private static final class IconButton extends Button {

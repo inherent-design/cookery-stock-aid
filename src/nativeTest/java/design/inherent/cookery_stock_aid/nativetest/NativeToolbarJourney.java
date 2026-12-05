@@ -16,7 +16,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -25,7 +24,7 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.nbt.CompoundTag;
 import org.lwjgl.glfw.GLFW;
 
-/** Excluded original-screen checks. Pointer capture uses explicitly injected platform button state, not an OS-input claim. */
+/** Excluded original-screen checks for filter choices, details, focus, and tilt lifecycle. */
 final class NativeToolbarJourney {
     private static int phase, wait, target = 0, originalScale;
     private static StationView original;
@@ -49,28 +48,37 @@ final class NativeToolbarJourney {
             }
             require(!(Boolean)field(buttons().getFirst(),"iconOnly"),"Filters retains its visible label");
             press(GLFW.GLFW_KEY_TAB,GLFW.GLFW_MOD_SHIFT);require(focused().equals("Settings"),"Reverse Tab directly reaches Settings");
-            capture("toolbar-default.png"); NativeCookbookJourney.button("Filters");next("direct_icons_default42_and_labeled_primary_controls");
+            NativeCookbookJourney.button("Read recipe");
+            require(tooltip(-100,-100)==null,"Pointer click does not retain a tooltip away from its button");
+            mc.screen.mouseClicked(mc.getWindow().getGuiScaledWidth()-5,((Integer)field(overlay(),"bottom"))-1,0);
+            require(focused().isEmpty(),"Clicking unused toolbar space clears pointer focus");
+            press(GLFW.GLFW_KEY_TAB,GLFW.GLFW_MOD_SHIFT);
+            require(focused().equals("Settings") && tooltip(-100,-100)!=null,"Keyboard focus still supplies tooltip and narration");
+            NativeDetailChecks.check(view, field(overlay(),"source"), report);
+            capture("toolbar-default.png"); NativeCookbookJourney.button("Filters");next("direct_icons_default42_keyboard_and_pointer_tooltips");
         } else if(phase==1) {
-            var slider=slider();require(slider.getMessage().getString().equals("Up to 1 missing ingredient"),"Actual slider shows current missing-one value");
-            click(slider,slider.getX()+4);require(limit()==0,"Slider left endpoint selects Ready only");
-            require(slider().getMessage().getString().equals("Ready only"),"Zero is visibly Ready only");
-            press(GLFW.GLFW_KEY_END,0);require(limit()==3,"End selects upper endpoint3");press(GLFW.GLFW_KEY_LEFT,0);require(limit()==2,"Left decrements one discrete type");
-            press(GLFW.GLFW_KEY_HOME,0);press(GLFW.GLFW_KEY_LEFT,0);require(limit()==0,"Lower endpoint clamps");
-            press(GLFW.GLFW_KEY_END,0);press(GLFW.GLFW_KEY_RIGHT,0);require(limit()==3,"Upper endpoint clamps");
+            require(buttons().size()==14,"Three source choices and four missing-ingredient choices");
+            for(int value=0;value<4;value++) {
+                Button choice=missing(value);require(choice.getMessage().getString().equals(Integer.toString(value)),"Numeric choice label");
+                click(choice,choice.getX()+choice.getWidth()/2.0);require(limit()==value,"Actual choice selects "+value);
+                require(tooltip(-100,-100)==null,"Mouse-selected choice does not leave persistent tooltip");
+            }
+            int first=missing(0).getX(), last=missing(3).getX()+missing(3).getWidth();
+            require(first==(Integer)field(overlay(),"panelX")+5 && last==first+(Integer)field(overlay(),"panelWidth")-10,"Choice row fills the content width");
+            for(int i=1;i<4;i++) {
+                require(Math.abs(missing(i).getWidth()-missing(0).getWidth())<=1,"Evenly distributed widths");
+                require(missing(i).getX()-(missing(i-1).getX()+missing(i-1).getWidth())==4,"Consistent row gaps");
+            }
+            press(GLFW.GLFW_KEY_HOME,0);press(GLFW.GLFW_KEY_LEFT,0);require(limit()==0,"Keyboard lower endpoint clamps");
+            press(GLFW.GLFW_KEY_END,0);press(GLFW.GLFW_KEY_RIGHT,0);require(limit()==3,"Keyboard upper endpoint clamps");
             press(GLFW.GLFW_KEY_LEFT,0);press(GLFW.GLFW_KEY_LEFT,0);require(limit()==1,"Keyboard restores missing one");
-            capture("filters-slider.png");setMousePressed(true);click(slider,slider.getX()+4);move(slider.getX()+slider.getWidth()-4,slider.getY()+10);next("slider_actual_click_and_keyboard0_to3_clamping");
-        } else if(phase==2) {
-            require(limit()==3,"Original overlay render follows captured pointer to3 across frames");
-            move(slider().getX()-100,slider().getY()+10);next("captured_pointer_upper_endpoint");
-        } else if(phase==3) {
-            require(limit()==0,"Captured drag outside slider clamps to0");setMousePressed(false);next("captured_pointer_outside_lower_endpoint_and_release");
+            require(tooltip(-100,-100)!=null,"Keyboard value retains accessible tooltip");
+            capture("filters-choices.png");phase=4;wait=0;observations.add("four_justified_choices_actual_click_keyboard_clamping");
         } else if(phase==4) {
-            require(!(Boolean)field(overlay(),"dragging"),"Native mouse release drops overlay capture");
-            press(GLFW.GLFW_KEY_RIGHT,0);require(limit()==1,"Keyboard still works after release");
             press(GLFW.GLFW_KEY_ESCAPE,0);require(focused().equals("Filters") && field(overlay(),"menu").toString().equals("NONE"),"Escape dismisses filter only and restores trigger");
             NativeCookbookJourney.button("Filters");mc.options.guiScale().set(3);mc.resizeDisplay();next("filter_dismissal_and_native_reflow");
         } else if(phase==5) {
-            var widgets=new ArrayList<AbstractWidget>(buttons());widgets.add(slider());int w=mc.getWindow().getGuiScaledWidth(),h=mc.getWindow().getGuiScaledHeight();
+            var widgets=new ArrayList<AbstractWidget>(buttons());int w=mc.getWindow().getGuiScaledWidth(),h=mc.getWindow().getGuiScaledHeight();
             for(var b:widgets)require(b.getX()>=4&&b.getY()>=4&&b.getX()+b.getWidth()<=w-4&&b.getY()+b.getHeight()<=h-4,"Reflow stays within native viewport: "+b.getMessage().getString());
             capture("filters-narrow.png");mc.options.guiScale().set(originalScale);mc.resizeDisplay();press(GLFW.GLFW_KEY_ESCAPE,0);NativeCookbookJourney.button("Settings");next("narrow_bounds_and_direct_settings");
         } else if(phase==6) {
@@ -132,12 +140,12 @@ final class NativeToolbarJourney {
     private static List<AbstractWidget> widgets(ContainerEventHandler c){var out=new ArrayList<AbstractWidget>();for(GuiEventListener child:c.children()){if(child instanceof AbstractWidget w)out.add(w);if(child instanceof ContainerEventHandler nested)out.addAll(widgets(nested));}return out;}
     private static void click(AbstractWidget b,double x){move(x,b.getY()+b.getHeight()/2.0);var s=Minecraft.getInstance().screen;s.mouseClicked(x,b.getY()+b.getHeight()/2.0,0);s.mouseReleased(x,b.getY()+b.getHeight()/2.0,0);}
     private static void move(double x,double y){FocusScreen.forcedMouse=new double[]{x,y};Minecraft.getInstance().screen.mouseMoved(x,y);}
-    private static void setMousePressed(boolean pressed)throws Exception{Field f=Minecraft.getInstance().mouseHandler.getClass().getDeclaredField("isLeftPressed");f.setAccessible(true);f.setBoolean(Minecraft.getInstance().mouseHandler,pressed);}
     private static Object staticField(Class<?> c,String name)throws Exception{Field f=c.getDeclaredField(name);f.setAccessible(true);return f.get(null);}
     private static Object field(Object o,String name)throws Exception{Field f=o.getClass().getDeclaredField(name);f.setAccessible(true);return f.get(o);}
     private static Object overlay()throws Exception{return staticField(FocusScreen.class,"overlay");}
     @SuppressWarnings("unchecked") private static List<Button> buttons()throws Exception{return (List<Button>)field(overlay(),"buttons");}
-    private static AbstractSliderButton slider()throws Exception{return (AbstractSliderButton)field(overlay(),"slider");}
+    private static Button missing(int value)throws Exception{return buttons().stream().filter(b->b.getMessage().getString().equals(Integer.toString(value))).findFirst().orElseThrow();}
+    private static Object tooltip(int x,int y)throws Exception{Object o=overlay();var m=o.getClass().getDeclaredMethod("tooltipButton",int.class,int.class);m.setAccessible(true);return m.invoke(o,x,y);}
     private static int limit()throws Exception{return (Integer)field(field(overlay(),"source"),"limit");}
     private static String focused()throws Exception{return buttons().stream().filter(Button::isFocused).map(b->b.getMessage().getString()).findFirst().orElse("");}
     private static void press(int key,int modifiers){Minecraft.getInstance().screen.keyPressed(key,0,modifiers);}
