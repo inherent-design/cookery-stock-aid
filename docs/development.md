@@ -44,6 +44,10 @@ Use `dprint fmt` for Markdown and keep prose unwrapped. `check:docs` checks form
 
 For documentation-only changes, check links/anchors, claims, examples, and the final diff. Do not run an unrelated game/build matrix merely to validate prose. CI separately checks build/package behavior on Linux, Windows, and macOS, plus docs and security; local checks are not those hosted results.
 
+## Edit artwork
+
+Editable logo, header, and cookbook item sources live in [`assets/`](../assets/README.md), outside packaged resources. The artwork guide owns canvas sizes, Aseprite preview/export commands, and adoption targets. The files begin as transparent templates; keep the current runtime placeholder until replacement artwork is selected. Aseprite is an optional authoring tool, not a Gradle prerequisite. The open Diegesis scene and the inventory/held-item texture are separate render paths.
+
 ## Maintain dependency inputs
 
 Use `./gradlew verifyDependencyRanges verifyRuntimeAdmission` for parser and guard decisions. These use synthetic versions; actual changed binaries and consumers need their own relevant checks before compatibility claims.
