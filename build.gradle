@@ -196,10 +196,13 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 tasks.named('processResources', ProcessResources) {
-    def replacements = [version: project.version, neo_minimum: neo_minimum, fml_minimum: fml_minimum]
+    def menuLogo = rootProject.file('assets/logo.png')
+    def replacements = [version: project.version, neo_minimum: neo_minimum, fml_minimum: fml_minimum,
+                        menu_logo: menuLogo.isFile() ? 'logoFile="assets/cookery_stock_aid/logo.png"\nlogoBlur=false' : '']
     integrationPins.values().each { pin -> replacements[pin.runtime.modId + '_range'] = pin.runtime.range }
     inputs.properties replacements
     filesMatching('META-INF/neoforge.mods.toml') { expand replacements }
+    from(menuLogo) { into 'assets/cookery_stock_aid' }
 }
 
 tasks.named('processNativeTestResources', ProcessResources) {

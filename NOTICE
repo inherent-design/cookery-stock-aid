@@ -5,10 +5,10 @@ This project uses the Gradle Wrapper, distributed under Apache-2.0.
 Cookery and Diegesis are external dependencies and are not redistributed in this JAR.
 Their code and assets retain their respective upstream licenses.
 
-The icons listed in textures/gui/icons/provenance.json are adapted without pixel changes from re:form,
-Copyright 2026 inherent.design contributors, under Apache-2.0. The original
-LICENSE and NOTICE, and exact asset provenance, are retained beside the icons
-under assets/cookery_stock_aid/textures/gui/icons/.
+The filters, favorites, favorite-on, favorite-off, return-all-to-inventory,
+recipe-details, read-recipe, settings, tray, and inventory icons originated in
+re:form, Copyright 2026 inherent.design contributors, under Apache-2.0.
+The original LICENSE and NOTICE are retained under
+assets/cookery_stock_aid/textures/gui/icons/.
 
-Search and Close glyphs are user-selected Stock-Aid artwork under Apache-2.0.
-Their exact rows and workshop identities are in stock-aid-provenance.json beside the PNGs.
+Search and Close icons are Stock-Aid artwork under Apache-2.0.

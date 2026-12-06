@@ -1,8 +1,8 @@
 # Use the cookbook
 
-Install the required [dependencies](integration.md), obtain the book with the [give command](../README.md#install-and-open-the-cookbook), and use it while holding it. The tray stores real items, not ghost copies. Closing the book does not empty it.
+The [README](../README.md#install-and-open-the-cookbook) completes the first install, open, and recipe-selection journey. This guide covers the deeper controls, settings, and recovery. An earlier release's toolbar can expose the same actions in different positions.
 
-## Choose which ingredients to use
+## Choose which stock to search
 
 Open **Filters** and choose a source:
 
@@ -12,66 +12,84 @@ Open **Filters** and choose a source:
 | Tray only        | Tray items, including an empty tray.                                                                                              |
 | Tray + inventory | Tray items plus player inventory, equipment, and offhand. Cookbooks themselves are excluded.                                      |
 
-New books select Auto. Manual choices persist when items are added, removed, or returned. Existing books keep their saved choice; select Auto explicitly to change it.
+New books select Auto. Existing books retain their saved choice, and manual choices do not change when the tray changes. Select Auto explicitly if you want its empty/populated behavior.
 
-Expand the inventory drawer, pick up an inventory stack, and select a tray slot to move it into the book. The nine slots use ordinary stack limits and refuse nested cookbooks. **Return all to inventory** plans the whole return before moving anything. It fills ordinary storage, preserves the held slot, and leaves the tray intact if there is insufficient room. It does not use equipment or offhand slots as return destinations.
+Expand the inventory drawer, pick up an inventory stack, and select a tray slot to put it in the book. The nine slots use ordinary stack limits and refuse nested cookbooks. Closing leaves their real contents on the book.
+
+**Return all to inventory** plans the complete return first. It uses ordinary storage, preserves the held slot, and does not use equipment or offhand as destinations. If the return cannot fit, nothing is partially moved and the tray remains intact.
 
 ## Find ready recipes and near matches
 
-The **Missing ingredients upto** row has four evenly distributed buttons, 0 through 3. The selected value has a visible border. **Ready only** at zero requires the ingredients and serving vessel to be available in the selected stock. A positive limit also permits recipes that use some of that stock but are short up to that many ingredient types. Needing two more rice counts as one short type; recipe details show the unit deficit. A vessel alone does not produce unrelated suggestions.
+The **Missing ingredients upto** row has four choices, 0 through 3. Zero requires the ingredients and serving vessel to be available in the selected stock. A positive limit also includes recipes using some selected ingredients but short up to that many ingredient types. Needing two more rice is one short type; details retain the unit deficit. A vessel alone does not produce unrelated suggestions.
 
-The limit counts ingredient shortages, not soup bases or vessels. Those requirements are shown separately, and stock readiness does not verify station contents. Normal and flexible variants keep separate identities and quantities. Ready stock sorts first, followed by fewer missing types, then result name and recipe ID.
+Vessels and soup bases are separate requirements, not additions to this limit. The book does not establish the contents of a cooking station. Ready stock sorts first, then recipes with fewer short ingredient types. Normal and flexible recipes keep their own identities and semantics.
 
-Use the book's search tab and page controls to narrow the suggestions. While typing, Backspace removes one character, Control-Backspace clears the query, and Enter ends typing while retaining the query. Clicking the search tab again clears it. Home and End navigate pages when the book handles those keys. A no-match search clears the list; the right page may retain the previously selected recipe.
+### Search and page navigation
+
+Click **Search recipes** to expand its bookmark into a field. Results update while typing, using Diegesis's existing matcher. The icon stays in place and the field stays the same height.
+
+- Enter or Escape stops editing without clearing a nonempty query. The field stays visible; click it to edit again.
+- The trailing × clears the query and collapses the field.
+- Caret movement, selection, and editing use Minecraft's text engine. A no-match query clears the left list; the right page can retain the prior selection.
+- Outside text editing, Home and End navigate the recipe pages when the book handles those keys. The list arrows have a broad footer click area despite their smaller drawings.
+
+Releases using the original Diegesis Search tab have a different clear action: click that native tab again. This is an earlier host interaction, not the behavior of the expanded field.
 
 ## Inspect and save recipes
 
-| Control                           | Effect                                                                |
-| --------------------------------- | --------------------------------------------------------------------- |
-| Show favorites / Show suggestions | Switch the list without changing the saved favorites.                 |
-| Favorite recipe / Remove favorite | Add or remove the selected recipe ID on this book.                    |
-| Search recipes                    | Filter the list while typing; clear the query with ×.                 |
-| Close cookbook                    | Leave the held book through its original close action.                |
-| Read recipe                       | Ask Minecraft's narrator to read the selected recipe's requirements.  |
-| Return all to inventory           | Return the tray's real items if the complete transfer fits.           |
-| Settings                          | Open client preferences without replacing the book's inventory owner. |
+| Control                           | Effect                                                               |
+| --------------------------------- | -------------------------------------------------------------------- |
+| Show favorites / Show suggestions | Switch the list without changing saved favorites.                    |
+| Favorite recipe / Remove favorite | Add or remove the selected recipe ID on this book.                   |
+| Close cookbook                    | Leave the held book; do not clear or return its items.               |
+| Read recipe                       | Ask Minecraft's narrator to read the selected recipe's requirements. |
+| Return all to inventory           | Return the tray's real items if the entire transfer fits.            |
+| Settings                          | Edit client presentation preferences.                                |
 
-Show favorites sits on the left page’s upper bookmark, Favorite on the right bookmark, and Read on the right outer edge. The right-edge stack holds Close, Search, Filters, Return all, and Settings, with Read below it. All attach to the same page edge. Returning from Favorites uses the Recipe details glyph. Hover for the full action name. A selected favorite has a red bookmark with a pale icon; the taller bookmark’s space is reserved in both states, so the title does not move when toggled. These controls follow the book’s animation and position.
+The left bookmark switches the favorites collection; the right bookmark toggles the selected favorite. A selected bookmark is red with a pale glyph, and the title keeps the same space in both states. Close, Search, Filters, Return all, Settings, and Read attach to the right page edge. Hover for each action's full name.
 
-Click Search to expand its bookmark into a text field. Its height and icon position stay fixed. Results update while typing. Enter or Escape leaves editing without clearing a nonempty query; click the field to edit it again. The trailing × clears the query and collapses the field. Text editing uses the same Minecraft input engine as re:form, with caret, selection, and clipboard behavior; exhaustive input-method support is not certified.
+Tab moves between actions, Shift-Tab moves backward, and Enter or Space activates the focused action. In Filters, Left/Right selects an adjacent missing-limit choice, and Home/End selects an endpoint. Escape dismisses Filters before reaching the book; a pinned inventory drawer can consume another Escape before closing. Pointer hover and keyboard focus are separate.
 
-Tab moves between actions, Shift-Tab moves backward, and Enter or Space activates the focused action. In the missing-ingredient row, Tab reaches each choice, Left/Right selects the adjacent value, and Home/End selects an endpoint. Pointer hover and keyboard focus remain separate. Escape dismisses Filters before reaching the book; a pinned inventory drawer may consume another Escape before the book closes. On an unreviewed Diegesis book implementation, Stock-Aid retains the native book and flat toolbar instead of applying unchecked private adaptations.
+Favorites are saved on the book, up to 512 references, and are shown regardless of stock or missing limit. If a recipe disappears after reload, its unavailable reference remains visible and can be removed. **Remember selected recipe** is different: it restores the current session's selection, not a favorite or a promise of selection across game restarts.
 
-The favorites list shows saved recipes regardless of the current stock or missing-ingredient limit. Favorites remain on the book across saves and game restarts, with a maximum of 512 references. If a recipe disappears after reload, its favorite remains visible as unavailable and can be removed. Remembering the last selected recipe is a separate client preference and lasts only for the current game session.
+### Understand ingredient cells and batches
 
-Recipe details default to two fixed icons with always-visible numeric gains: a plain drumstick followed by **+X** for hunger, then a gold-outlined drumstick followed by **+Y** for saturation. Both icons have a one-pixel black contour following the active resource pack’s silhouette, so they remain visible against the page. The two icons identify the values; their count does not change with the dish. No tooltip is needed to read the amounts, and large/fractional values remain visible. Each pair occupies half the row, with a fixed icon position and the remaining space for its amount. Changing recipes does not move either icon. Human-facing numeric gains round to at most one decimal place; a tiny positive saturation displays `<0.1` instead of zero. The optional row’s tooltip and Read retain the original food value.
+All four supported recipe categories use square cells for their actual ingredients, with at most three columns and no empty padding. Hover for names and alternatives. A bright red bar under a cell marks a missing input unit; there is no overlaid shortage number. Repeated normal requirements retain separate cells, so their missing amounts remain spatially visible. The layout does not imply a shaped crafting recipe.
 
-Turn **Nutrition numbers** Off in Settings to use the proportional icon row. Its number of positions is the larger of hunger or saturation divided by two and rounded up, with a maximum of ten. Each full symbol represents two points; odd hunger uses a half symbol, and fractional saturation uses a partial outline. Empty hunger backgrounds are omitted; gold-only outlines beyond filled hunger symbols represent additional saturation. The filled icons and saturation marks have black contours without adding empty hunger slots. Hover for exact values, including gains above the ten-symbol limit marked by `+`.
+Flexible cells carry `*`. Vessel and Base have separate labels and values below the cells. Their text keeps the same icon gutter even when no icon is available or the value is None. A wrapped title or footer value gets a full-text tooltip only if it still exceeds the available lines. Use Read for the complete requirements and missing amounts.
 
-Both modes use per-item values from the displayed recipe result. Cooking quality and player limits can change actual restoration. Unavailable food data is labeled instead of shown as zero. The **Read recipe** action narrates the named hunger and saturation values in either mode.
+Equivalent repeated-input batches can share one list entry. Its `+` opens the batch grid. Choosing a concrete batch keeps the grid open and shows that recipe's input/output amounts on the right. Hover a variant for its name and output amount. The left arrow is centered below the grid; it returns to the recipe list without losing the selection. Clicking blank space below the grid still returns too. Favorites and remembered selection refer to the concrete recipe. Flexible recipes, ambiguous duplicates, and different processing conditions stay separate.
 
-All four recipe categories use square cells for their actual requirements, in at most three columns. Empty padding is omitted. Hover an item for its name, alternatives, quantity, and shortage. A red **−1** marks a missing input unit; repeated normal ingredients retain separate positions. Flexible cells carry `*`: they describe a required type, while native cooking determines quality. Read supplies the complete requirement list. Vessel and Base have separate labels and values below the inputs. There is no redundant ingredient-page button or overall stock-status banner on the right page.
+### Read hunger and saturation
 
-Strictly equivalent repeated-input batch recipes can share one left-page entry. Its small `+` indicates variants. Click or right-click to open Diegesis’s variant card, then choose a concrete batch. The result count, requirements, readiness, favorite, and remembered selection belong to that exact recipe. Flexible recipes, ambiguous duplicates, and recipes with different processing parameters remain separate.
+The default summary has two fixed icons: a plain drumstick with **+hunger**, then a gold-outlined drumstick with **+saturation**. Each pair occupies half the row, so changing recipes does not move the icons. Values describe one result item, round to at most one decimal, and display a tiny positive saturation as `<0.1` rather than zero. Read retains the original values. Actual cooking quality and player limits can change restoration; unavailable food data is labeled instead of shown as zero.
+
+Turn **Nutrition numbers** Off for a proportional row. A full symbol represents two points, odd hunger uses a half symbol, and fractional saturation uses a partial gold silhouette. Empty hunger backgrounds are omitted. The row has at most ten positions; `+` indicates a larger gain, and its tooltip retains the uncapped values. Black contours follow the active resource pack's sprites rather than drawing square frames.
 
 ## Move or enlarge the book
 
-Diegesis already lets you drag empty paper or the cover to move the open book, drag its upper-right cover corner to resize it, and right-click empty paper to reset its size and position. Action tabs keep their own hit areas. Hovering the resize corner alone does not lift the book. The base tilt remains a setting applied on reopening; this adaptation does not add live tilt or replace the native animation. Apparent size also depends on window geometry and Diegesis’s screen fitting, so a report that the book feels far away is not by itself evidence of a GUI-scale defect.
+Drag empty paper or the cover to move it. Drag the upper-right cover corner to resize it, and right-click empty paper to reset size and position. Hover alone does not lift the corner. These are Diegesis's existing open-book controls.
+
+Starting tilt is a separate setting that applies on reopening; it is not a live rotation control. Screen fitting can change the apparent size or placement in a smaller window. [Verification](verification.md#interface-and-input) records the tested scope rather than promising every resolution or input device.
 
 ## Change client settings
 
-Open Settings from the book or the mod's registered configuration entry. Edit the retained draft, inspect any validation errors, and use **Save and apply** when ready. Editing alone does not change the saved file or effective preferences.
+Open Settings from the book, or Stock-Aid's registered configuration entry. Edit the draft, then choose **Save and apply** and inspect its result. Editing does not write the file or change effective preferences. The fields describe when each saved choice becomes visible:
 
-| Setting                          | Saved key           | Domain and default                     | Applies after saving                                                                             |
-| -------------------------------- | ------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Default missing ingredient limit | `missing_types`     | Integer 0 to 3; default 1              | On the book's next update. The Filters buttons change the live browsing limit separately.        |
-| Open inventory drawer            | `inventory_open`    | Boolean; default true                  | On reopening the book.                                                                           |
-| Remember selected recipe         | `remember_recipe`   | Boolean; default true                  | On reopening; selection memory is session-local.                                                 |
-| Recipe detail text size          | `detail_text_size`  | Integer 90 to 120 percent; default 100 | On the book's next update.                                                                       |
-| Book tilt                        | `book_tilt`         | Integer 0 to 90 degrees; default 42    | On reopening, as negative-X starting pitch. The animation and tray placement remain independent. |
-| Nutrition numbers                | `nutrition_numbers` | Boolean; default true                  | On the book’s next update. On shows two numeric pairs; Off uses the proportional row.            |
+| Setting                          | Domain and default                  | When the saved preference is used                                                         |
+| -------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------- |
+| Default missing ingredient limit | Integer 0–3; default 1              | On the next book update. Filters changes the live browsing limit separately.              |
+| Open inventory drawer            | Boolean; default On                 | On reopening.                                                                             |
+| Remember selected recipe         | Boolean; default On                 | On reopening; memory is local to the game session.                                        |
+| Recipe detail text size          | Integer 90–120 percent; default 100 | On the next book update.                                                                  |
+| Book tilt                        | Integer 0–90 degrees; default 42    | On reopening, as negative-X starting pitch. Animation and tray placement remain separate. |
+| Nutrition numbers                | Boolean; default On                 | On the next book update. Off uses the proportional row.                                   |
 
-The file is `config/cookery_stock_aid/client.json` relative to that client's game directory. Prefer the settings screen for ordinary changes. This is a complete valid example for inspection or deliberate repair:
+These are client presentation choices, not server recipe or inventory permissions. There is no resource-pack reload step for these preferences. Saving tilt does not replace the scene already open.
+
+### Inspect or repair the preference file
+
+The path is `config/cookery_stock_aid/client.json` relative to that client's game directory. Prefer the settings screen for ordinary changes. This is a complete valid repair example with the defaults:
 
 ```json
 {
@@ -87,12 +105,12 @@ The file is `config/cookery_stock_aid/client.json` relative to that client's gam
 }
 ```
 
-`book_tilt` may be omitted to use 42 degrees, and `nutrition_numbers` may be omitted to use the numeric summary. The original four fields remain required. Existing four/five-field files keep their previous values and gain the numeric default without a migration rewrite. Serialization may omit defaulted values, so absence of either key is not evidence that saving failed. These preferences affect presentation, not server recipe policy or item-transfer authority.
+The first four fields are required. `book_tilt` can be omitted for 42, and `nutrition_numbers` for true. A serializer can omit defaulted values; that absence alone does not mean Save failed. Older four/five-field files keep their prior values and gain absent-field defaults without a migration rewrite. The [developer reference](developer-api.md#client-publication-and-preferences) covers the internal value record and APIs.
 
 ## Recover from a problem
 
-If preferences cannot load, Stock-Aid does not silently replace them with defaults. Return all and Settings remain available. Inspect the file diagnostics, preserve the existing file, repair the reported problem, and use **Retry** in the settings document. A failed retry leaves the source unchanged. Restarting after repair is another way to initialize the client; do not assume arbitrary external edits are applied automatically.
+If preferences cannot load, Stock-Aid does not replace them with defaults. Return all and Settings remain accessible. Open the file diagnostics, preserve the existing file, repair the reported problem, and use **Retry** in the settings document. A failed retry preserves the source. Restarting after repair is another initialization route; arbitrary external edits are not automatically applied.
 
-If an item action is stale or its outcome is uncertain, inspect the tray and player inventory before repeating it. Keep the book and saved data while investigating. For startup dependency refusal, follow [integration recovery](integration.md#recover-from-startup-refusal).
+If a transfer is stale or its outcome is uncertain, inspect the tray and inventory before repeating it. Keep the book and saved data during diagnosis. Startup dependency failures follow [integration recovery](integration.md#recover-from-startup-refusal).
 
-[Verification](verification.md) records tested input, save/reopen, and lifecycle coverage. Keyboard-only search entry, all IME/clipboard combinations, and audio output are not certified by those checks.
+[Verification](verification.md) distinguishes tested screen input, persistence, and recovery from untested clipboard/IME, audio, physical-device, and full-pack combinations.

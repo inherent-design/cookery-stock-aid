@@ -1,8 +1,10 @@
 # Develop Stock-Aid
 
+Use this guide to build the repository, run an ordinary development game, change its presentation, or export artwork. [Contributing](../CONTRIBUTING.md) covers review expectations; [architecture](architecture.md) and the [developer reference](developer-api.md) own implementation contracts.
+
 ## Build from source
 
-Install JDK 21, Python 3.11 or newer, and Git. Run commands from the repository root. The checked-in Wrapper pins Gradle and verifies its distribution checksum; ModDevGradle prepares the game toolchain.
+Install **JDK 21**, **Python 3.11 or newer**, and Git. From the repository root:
 
 ```sh
 ./gradlew --no-daemon check build
@@ -10,31 +12,36 @@ python3 tools/check_project.py --artifacts
 python3 -m unittest discover -s tools/tests -v
 ```
 
-On Windows use `gradlew.bat --no-daemon check build` from PowerShell. Python commands remain the same. The first build downloads dependencies; later offline work can reuse the existing caches. Do not copy another checkout or personal instance to obtain a build environment.
+On Windows, use `gradlew.bat --no-daemon check build` in PowerShell. The checked-in Wrapper verifies the Gradle distribution; ModDevGradle prepares the game toolchain. The first build downloads dependencies, while later offline builds can reuse the existing dependency cache. Do not copy another checkout's outputs or a personal instance as a build environment.
 
-Outputs are `build/libs/cookery-stock-aid-<version>.jar` and its `-sources.jar`. The version comes from [gradle.properties](../gradle.properties). The runtime JAR is installable; the source JAR is for source inspection, not a second mod or API runtime.
+The outputs are `build/libs/cookery-stock-aid-<version>.jar` and its `-sources.jar`, with the version from [gradle.properties](../gradle.properties). The runtime JAR is installable; the source JAR is for inspection. Exact providers resolve from scoped public repositories and are checked by `verifyIntegrationArtifacts`; no re:form checkout or Maven Local installation is needed. [Integration](integration.md) owns pins and runtime admission.
 
-Public re:form resolves from its scoped GitHub release repository, and Cookery/Diegesis from scoped Modrinth repositories. `verifyIntegrationArtifacts` checks exact input digests before compilation. No private repository or Maven Local installation is required for the current source. [Integration](integration.md) owns pins, admitted versions, and update policy.
+## Run a development game
 
-## Run an ordinary development game
+Use `./gradlew runClient` or `./gradlew runServer`. They write to ignored `runs/client` and `runs/server`; a first server needs deliberate EULA acceptance. In a client world, follow the [README's craft/open journey](../README.md#open-the-book-and-find-a-dish). Keep development worlds separate from personal saves.
 
-Use `./gradlew runClient` or `./gradlew runServer`. They write to ignored `runs/client` and `runs/server`. A first server run needs deliberate EULA acceptance before hosting. Keep development worlds separate from personal saves.
+`./gradlew runBookReview` is a deliberately selected hands-on route: it opens the existing `runs/game-tests/saves/world` and the already held cookbook without preparing inventory, running an observer, or scheduling shutdown. Once a person uses it, preserve that world and process as user inputs.
 
-The automated book observers are different tasks that can replace a test player's inventory and modify an owned fixture. Use [testing](testing.md) for their setup, scenarios, stop conditions, and results. Do not point them at a personal or pack-review world.
+Automated scenarios are different. They can replace inventory or preferences and have explicit stop conditions. Use [testing](testing.md) to select and prepare them; do not run them over a personal or hands-on review world.
 
-For a deliberately selected hands-on review, `./gradlew runBookReview` opens the existing `runs/game-tests/saves/world` without inventory preparation, an observer, or a shutdown timer. A one-shot launcher opens the already held cookbook. After launch, that world and process are user inputs: do not run inventory-seeding scenarios over it or stop it as a fixture. This command is not a substitute for native qualification and does not install a pack candidate.
+## Find the owner of a change
 
-## Find the code to change
+| Change                                              | Starting point                                                                                                          |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Recipe matching, quantities, or server item actions | [Architecture](architecture.md) and [developer reference](developer-api.md)                                             |
+| Book cells, controls, input, or nutrition           | `client.CookbookSource`, `CookbookControls`, and the [book bridge](architecture.md#optional-native-book-adaptation)     |
+| Client settings                                     | `client.CookbookPreferences`, its one re:form owner/workflow, and [application timing](usage.md#change-client-settings) |
+| Wording, focus, results, or reflow                  | [Interface guidance](interface.md)                                                                                      |
+| Dependency inputs or admission                      | [Integration](integration.md#update-a-dependency)                                                                       |
+| Release preparation                                 | [Publishing](publishing.md)                                                                                             |
 
-Start with [architecture](architecture.md) for ownership, then the [developer reference](developer-api.md) for matching, allocation, book state, and action contracts. Player behavior belongs in [usage](usage.md); [design](design.md) records rationale and future choices. UI changes follow [interface writing](interface.md).
+The Diegesis scene and the re:form settings screen are separate hosts. A book control does not need a dummy configuration document. Settings reuse the registered file, draft, and save owner; do not create another serializer or editor to work around presentation. Render an existing recipe publication rather than enumerating recipes during paint. New re:form proposals or another consumer's selected minimum do not change Stock-Aid's declared API baseline.
 
-Keep server inventory authority separate from client preferences and presentation. Render the current recipe publication rather than enumerating recipes during drawing. Do not introduce another draft, serializer, transport, or held-stack writer to simplify an integration.
+## Check the affected behavior
 
-## Check a change
+`check` includes loader-range, runtime-admission, ingredient-allocation, and book-geometry/implementation-guard controls. Packaging checks inspect metadata, assets, licenses, CRCs, and exclusion of probes. A successful build does not establish graphical interaction, persistence, or item conservation; select affected [runtime checks](testing.md) for those claims.
 
-`check` includes coarse Maven-range, runtime-admission, and ingredient-allocation probes. Packaging checks verify metadata, reviewed assets, licenses, CRCs, and exclusion of probes/test classes. A successful build does not prove graphical or item-lifecycle behavior; choose relevant [runtime checks](testing.md) when that behavior changes.
-
-The optional tools in [mise.toml](../mise.toml) pin dprint, actionlint, Trivy, and git-cliff. Install them with `mise install`, or use matching standalone tools:
+Optional tools are pinned in [mise.toml](../mise.toml). Install them with `mise install`, or use the matching standalone versions:
 
 ```sh
 mise run check:docs
@@ -42,24 +49,60 @@ mise run check:ci
 mise run check:security
 ```
 
-Use `dprint fmt` for Markdown and keep prose unwrapped. `check:docs` checks formatting and project/path consistency; `check:ci` validates workflow syntax. `check:security` resolves the dependency inventory, reviews vulnerability findings, and scans source secrets. Keep Java consistent with the surrounding four-space style. Book adaptation work follows the isolated [bridge boundary](architecture.md#optional-native-book-adaptation); do not broaden its exact implementation guard to bypass a changed upstream class.
+Markdown uses unwrapped prose and sentence-case headings; format it with `dprint fmt`. `check:docs` checks formatting and project/local paths. Review anchors and examples as well. `check:ci` checks workflow syntax. `check:security` resolves the runtime/API inventory, reviews findings, and scans source secrets; a passing policy is not a zero-vulnerability result.
 
-For documentation-only changes, check links/anchors, claims, examples, and the final diff. Do not run an unrelated game/build matrix merely to validate prose. CI separately checks build/package behavior on Linux, Windows, and macOS, plus docs and security; local checks are not those hosted results.
+For documentation-only changes, inspect claims, commands, links/anchors, metadata, and the final diff. Do not rerun a game matrix or replace shared artifacts for prose changes. Hosted Linux/Windows/macOS results are separate from local checks.
 
-## Edit artwork
+## Export and wire artwork
 
-Editable logo, header, and cookbook item sources live in [`assets/`](../assets/README.md), outside packaged resources. The artwork guide owns canvas sizes, Aseprite preview/export commands, and adoption targets. The files begin as transparent templates; keep the current runtime placeholder until replacement artwork is selected. Aseprite is an optional authoring tool, not a Gradle prerequisite. The open Diegesis scene and the inventory/held-item texture are separate render paths.
+Edit the image file and rebuild. Artwork has no pixel manifest, approval JSON, or stored-hash update. The optional Aseprite sources under `assets/` are starter canvases; they are currently transparent templates, not finished drawings.
+
+| Editable source                                                       | Starter canvas | Image to save/export                                                     | Use                                                                             |
+| --------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| [`assets/logo.aseprite`](../assets/logo.aseprite)                     | 32×32          | `assets/logo.png`                                                        | NeoForge's selected-mod information image, automatically packaged when present. |
+| [`assets/header.aseprite`](../assets/header.aseprite)                 | 128×32         | `assets/header.png`                                                      | README, documentation, and release presentation.                                |
+| [`assets/items/cookbook.aseprite`](../assets/items/cookbook.aseprite) | 16×16          | `src/main/resources/assets/cookery_stock_aid/textures/item/cookbook.png` | Inventory, held, and dropped cookbook texture.                                  |
+
+You can use another image editor or drawing size. Keep transparency where needed and inspect how the image scales in its host. Aseprite is optional, not a Gradle prerequisite. After drawing, these commands export directly to the files used by the project, without a second manual copy:
+
+```sh
+aseprite --batch assets/logo.aseprite --save-as assets/logo.png
+aseprite --batch assets/header.aseprite --save-as assets/header.png
+aseprite --batch assets/items/cookbook.aseprite --save-as src/main/resources/assets/cookery_stock_aid/textures/item/cookbook.png
+```
+
+On macOS, `"/Applications/Aseprite.app/Contents/MacOS/aseprite"` can replace `aseprite`. Do not run a blank template over artwork you want to keep.
+
+### Logo and header on NeoForge 1.21.1
+
+When `assets/logo.png` exists, `processResources` copies it to `assets/cookery_stock_aid/logo.png` and generates `logoFile` with `logoBlur=false` in the existing mod entry. No metadata edit or JSON registration is needed. Without that file, no logo is declared. The repository currently has the editable template but no exported logo PNG.
+
+This NeoForge target uses `logoFile` for the selected mod's information panel. It does not use the separate `iconFile`/`bannerFile` fields from newer NeoForge targets or Fabric's `icon` declaration. A header exported here is documentation/release artwork; it does not create another in-game banner. Reference `assets/header.png` from the page that uses it and retain its intended aspect ratio.
+
+After an image change, build and inspect the relevant view. Packaging checks verify that the JAR contains the current source files; they do not compare the drawing to an older image or dictate its pixels.
+
+### Item and book-control images
+
+The item texture uses the existing `minecraft:item/generated` model. Changing it affects inventory, dropped, and held views, not Diegesis's open-book model, pages, pose, or tray.
+
+Book-control PNGs live in `src/main/resources/assets/cookery_stock_aid/textures/gui/icons/`. Open and save a PNG there, or export over it from your preferred tool. The optional icon workshop is another editor, not a build input. The renderer adds a foreground tint, so white with transparency is useful for glyphs; preview colored artwork under that tint. `recipe-details.png` is a retained filename serving **Show suggestions**, not ingredient pagination. A new action still needs a code binding; changing an existing drawing does not.
+
+The embedded palette in `assets/items/cookbook.aseprite` includes reference swatches from the current Diegesis cover and paper/ribbon textures, native ink/tab states, and Stock-Aid's bookmark, selection, shortage, and modal colors. Existing artist colors are retained. Named translucent swatches preserve their alpha; “On paper” and “paper x tint” entries are reference composites before environmental lighting. Changing a palette entry does not change the running book's theme.
+
+Diegesis's public `BookStyle.withTextures(cover, paper)` selects replacement cover and paper textures without another mixin. The current defaults use `diegesis:textures/entity/book.png` (64×32) and `diegesis:textures/entity/book_paper.png` (128×128); the latter also contains ribbon and tab artwork. Own texture paths keep a redesign local to this book, while a resource pack overriding Diegesis's paths affects other users of those textures too. Stock-Aid's selected-bookmark fill and icon tints are currently constants in `BookExtension`; recipe-cell and shortage colors are in `CookbookSource`. Native ink and hover tints are upstream constants rather than public `BookStyle` color options. A complete configurable theme would require a separate scoped change; the palette is an authoring aid, not a new registry or acceptance gate.
+
+Keep applicable licenses and credits when bringing in external artwork. Those terms live in NOTICE/license files, not a pixel catalog. [Publishing](publishing.md#review-artwork-and-metadata) distinguishes local iteration from handing off or releasing a built artifact.
 
 ## Maintain dependency inputs
 
-Use `./gradlew verifyDependencyRanges verifyRuntimeAdmission` for parser and guard decisions. These use synthetic versions; actual changed binaries and consumers need their own relevant checks before compatibility claims.
+`./gradlew verifyDependencyRanges verifyRuntimeAdmission` checks parser and guard decisions with synthetic versions. Changed binaries need their own affected integration checks; passing a version probe does not prove compatibility.
 
-`./gradlew securityDependencies --write-locks` resolves runtime and integration-contract inventories into ignored `build/security/gradle.lockfile`. After a pin change, refresh that inventory before attributing an old lock refusal to an API failure. Use `--update-locks group:module` for a selected change or deliberately regenerate with `--write-locks`, preserving the failed diagnostic and preceding inventory. This lock is scanner input, not a promise to freeze every future graph update.
+`./gradlew securityDependencies --write-locks` writes the scanner inventory under ignored `build/security/gradle.lockfile`. After a pin change, refresh it before interpreting an old lock refusal as an API problem. Use `--update-locks group:module` for a deliberate selected change or regenerate with `--write-locks`, preserving the preceding inventory and failure. This is scanner input, not an installed-pack lock.
 
-Keep generated outputs in ignored `build`, `runs`, and cache locations. Reuse warm inputs, but retain evidence and anything another reader still needs. Ignored does not mean disposable. Use a unique artifact version for changed product bytes and preserve prior inputs. [Publishing](publishing.md) owns promotion and delivery; [Contributing](../CONTRIBUTING.md) owns review expectations.
+Keep generated outputs ignored, but preserve current inputs and retained evidence. Ignored does not mean disposable. Local development builds can be regenerated during editing. Use a new identity when sharing a changed candidate or release, following [publishing](publishing.md).
 
 ## Private provider inputs
 
-This conditional path is for a deliberately reviewed development branch, not ordinary installation. If `reform_version` contains a hyphen, the build requires `-PstockAidReformRepository=/path/to/reviewed/repository`. It checks the manifest's candidate files and hashes under that repository's `design/inherent/reform-neoforge-1.21.1/<version>/` layout. The manifest and runtime qualifier exception must both describe the actual selected candidate. Do not substitute a public artifact or widen every prerelease to bypass a missing input.
+This conditional route is for a deliberately reviewed development branch, not ordinary installation. A hyphenated `reform_version` requires `-PstockAidReformRepository=/path/to/reviewed/repository`. The build checks candidate files/hashes under that repository's `design/inherent/reform-neoforge-1.21.1/<version>/` layout. The manifest and runtime qualifier exception must name the actual candidate; do not widen all prereleases or substitute another binary to bypass a missing input.
 
-Reserve a new Stock-Aid coordinate before changing product bytes. Once a provider is available, inspect the exact APIs, metadata, and effects it changes; reuse unchanged evidence rather than repeating every observer. An upstream update or an optional glyph is not permission to repin, install, or restart a running instance.
+An available provider or glyph does not authorize a pin change, publication, or instance restart. Reuse unchanged evidence and qualify the boundary actually affected by an update.

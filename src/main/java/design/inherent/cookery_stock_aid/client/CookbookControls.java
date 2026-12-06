@@ -14,6 +14,7 @@ import org.lwjgl.glfw.GLFW;
 
 /** Native controls over the existing book and server commands; the filter owns no separate draft. */
 final class CookbookControls implements ScreenOverlay, design.inherent.diegesisbook.BookBinding {
+    @Override public boolean keepVariantsOpen() { return true; }
     private boolean extended;
     private Runnable search;
     private final CookbookSearchInput queryInput = new CookbookSearchInput();

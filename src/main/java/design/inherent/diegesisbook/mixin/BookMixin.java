@@ -30,6 +30,10 @@ public abstract class BookMixin implements ExtendedBook {
     private void stockAid$entry(float x, float y, CallbackInfoReturnable<Object> ci) { if (stockAid$extension != null && stockAid$extension.lines()) ci.setReturnValue(stockAid$extension.entryAt(x, y)); }
     @Inject(method = "drawList", at = @At("HEAD"), cancellable = true)
     private void stockAid$list(@Coerce Object sheet, @Coerce Object leaf, boolean live, CallbackInfo ci) { if (stockAid$extension != null && stockAid$extension.drawList(sheet, leaf, live)) ci.cancel(); }
+    @Inject(method = "drawList", at = @At("TAIL"))
+    private void stockAid$batchBack(@Coerce Object sheet, @Coerce Object leaf, boolean live, CallbackInfo ci) { if (stockAid$extension != null) stockAid$extension.drawBatchBack(sheet, leaf, live); }
+    @Redirect(method = "lay", at = @At(value = "INVOKE", target = "Lcom/pockyl/diegesis/api/client/book/Book;closePlace()V"))
+    private void stockAid$keepVariants(Book target) { if (stockAid$extension == null || !stockAid$extension.keepVariantsOpen()) NativeBookAccess.call(target, "closePlace"); }
     @Inject(method = "seeShown", at = @At("HEAD"), cancellable = true)
     private void stockAid$seen(CallbackInfo ci) { if (stockAid$extension != null && stockAid$extension.lines()) { stockAid$extension.seeShown(); ci.cancel(); } }
     @Inject(method = "shownAt", at = @At("HEAD"), cancellable = true)

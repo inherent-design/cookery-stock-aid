@@ -1,7 +1,13 @@
 import importlib.util
+import io
 from pathlib import Path
+import shutil
+import struct
+import tempfile
 import unittest
 from unittest.mock import patch
+import zipfile
+import zlib
 
 spec = importlib.util.spec_from_file_location('check_project', Path(__file__).parents[1] / 'check_project.py')
 project = importlib.util.module_from_spec(spec)
@@ -19,3 +25,86 @@ class PortableDocumentation(unittest.TestCase):
 
         with patch.object(Path, 'open', windows_default):
             project.check(project.ROOT)
+
+
+class FileDrivenArtwork(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        for name in ('gradle.properties', 'gradle/integrations.json',
+                     'src/main/resources/META-INF/neoforge.mods.toml'):
+            target = self.root / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(project.ROOT / name, target)
+        self.icons = self.root / 'src/main/resources/assets/cookery_stock_aid/textures/gui/icons'
+        self.icons.mkdir(parents=True)
+        for name in ('LICENSE', 'NOTICE'):
+            (self.icons / name).write_text('Fixture attribution\n', encoding='utf-8')
+        self.image = self.icons / 'search-recipes.png'
+        self.image.write_bytes(self.png((255, 0, 0, 255)))
+
+    @staticmethod
+    def png(pixel):
+        def chunk(kind, data):
+            return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data))
+        return (b'\x89PNG\r\n\x1a\n'
+                + chunk(b'IHDR', struct.pack('>IIBBBBB', 1, 1, 8, 6, 0, 0, 0))
+                + chunk(b'IDAT', zlib.compress(b'\x00' + bytes(pixel))) + chunk(b'IEND', b''))
+
+    def package(self):
+        data = io.BytesIO()
+        resources = self.root / 'src/main/resources'
+        with zipfile.ZipFile(data, 'w') as jar:
+            for path in (resources / 'assets').rglob('*'):
+                if path.is_file():
+                    jar.writestr(path.relative_to(resources).as_posix(), path.read_bytes())
+            logo = self.root / 'assets/logo.png'
+            if logo.exists():
+                jar.writestr('assets/cookery_stock_aid/logo.png', logo.read_bytes())
+        return data
+
+    def test_art_can_change_without_a_manifest(self):
+        project.check(self.root)
+        self.image.write_bytes(self.png((0, 80, 255, 255)))
+        (self.icons / 'another-drawing.png').write_bytes(self.png((0, 255, 0, 255)))
+        project.check(self.root)
+        self.assertFalse(list(self.icons.glob('*.json')))
+
+    def test_packaging_uses_current_images_not_an_old_drawing(self):
+        with zipfile.ZipFile(self.package()) as jar:
+            project.check_packaged_resources(self.root, jar)
+            self.image.write_bytes(self.png((0, 80, 255, 255)))
+            with self.assertRaisesRegex(ValueError, 'Packaged resource differs from source'):
+                project.check_packaged_resources(self.root, jar)
+        with zipfile.ZipFile(self.package()) as jar:
+            project.check_packaged_resources(self.root, jar)
+
+    def test_logo_is_optional_and_uses_the_current_file(self):
+        original = project.tomllib.loads
+        observed = []
+
+        def observe(raw):
+            metadata = original(raw)
+            observed.append(metadata['mods'][0])
+            return metadata
+
+        with patch.object(project.tomllib, 'loads', observe):
+            project.check(self.root)
+            self.assertNotIn('logoFile', observed[-1])
+            logo = self.root / 'assets/logo.png'
+            logo.parent.mkdir()
+            logo.write_bytes(self.png((255, 255, 0, 255)))
+            project.check(self.root)
+            self.assertEqual(observed[-1]['logoFile'], 'assets/cookery_stock_aid/logo.png')
+            self.assertFalse(observed[-1]['logoBlur'])
+        with zipfile.ZipFile(self.package()) as jar:
+            project.check_packaged_resources(self.root, jar)
+
+    def test_dependency_identity_checks_remain(self):
+        manifest = self.root / 'gradle/integrations.json'
+        pins = project.json.loads(manifest.read_text(encoding='utf-8'))
+        pins['reform']['sha256'] = 'not-a-dependency-digest'
+        manifest.write_text(project.json.dumps(pins), encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'Invalid integration SHA-256'):
+            project.check(self.root)

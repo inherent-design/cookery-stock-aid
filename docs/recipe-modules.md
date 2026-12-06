@@ -1,4 +1,4 @@
-# Cookbook modules and book controls
+# Recipe modules and book presentation
 
 The book adaptation is implemented in the development candidate; module extraction remains a design direction, not a released API or implemented extraction. The current build still requires Cookery, Diegesis, and re:form. Its runtime contracts remain in [integration](integration.md). Do not begin a module rewrite, rename saved data, or relax mandatory dependencies merely because this proposal exists.
 
@@ -12,17 +12,19 @@ Modules own provider-specific interpretation and readiness. The core must not im
 
 Native processors remain the cooking and crafting authority. The cookbook does not execute recipes, simulate quality as a promise, replace native recipe registration, or add another inventory writer or transport. Inventory/tray behavior and saved favorites must survive this change.
 
-## Include food outputs, not every recipe
+## Future food-output admission
+
+This section defines the future module design. The current adapter selects the four supported Cookery recipe classes; it does not apply a general food-only output filter. A result without food properties can still appear with nutrition unavailable. Do not describe a future Minecraft module or placed-food classification as implemented support.
 
 The food test applies to the output. Inedible ingredients such as sugar or a bucket of milk can still belong to a food recipe. Direct food components cover ordinary edible items; explicit, verified module rules cover placed edible foods such as cake, which an item-only food-component test would miss. Show serving versus whole-item nutrition explicitly for those foods. A block, drink action, food-related tag, or kitchen ingredient is not sufficient evidence by itself that the result is edible.
 
 Do not exclude a real food solely because it has a harmful effect or unusual nutrition. Do exclude nonfood processing results, even when Cookery registers them at a cooking station. Fuel and containers remain distinct contextual roles rather than silently becoming edible ingredients. Other processor integrations need an actual module contract, not a broad list of everything shown by a recipe viewer.
 
-## Render the four Cookery categories faithfully
+## Current Cookery presentation and its research basis
 
 Review of the selected Cookery 1.7 NeoForge JAR and its recipe JSONs, together with the [1.21.1 source](https://github.com/KaleidoscopeMods/KaleidoscopeCookery/tree/a5ad58a214e753143cc597cc59a41fbe61ea981d), establishes these presentation rules. This is source and artifact inspection, not a new JEI/EMI game capture.
 
-| Category          | Existing JEI/EMI presentation                                                              | Proposed cookbook presentation                                             |
+| Category          | Existing JEI/EMI presentation                                                              | Implemented cookbook presentation                                          |
 | ----------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
 | Wok               | Nine-position, three-column input region, separate carrier and output, and stir-fry count. | Compact square cells, up to three columns; preserve repeated requirements. |
 | Flexible wok      | The same padded region, with `*` on nonempty requirements.                                 | Compact square cells, up to three columns; omit empty padding.             |
@@ -33,11 +35,11 @@ Recipe-viewer integrations are design references, not mandatory cookbook depende
 
 The native recipe lists are padded to nine positions. In the reviewed packaged defaults, all 27 flexible wok recipes and 28 flexible stockpot recipes have one to three authored requirements. Flex matching deduplicates input item identity before matching; it is not a recipe that accepts arbitrary extra ingredient types. Its native cooking path also evaluates quality from the actual inputs, recipe ID, and server seed, so showing one cell per required type must not imply that all quantities yield identical quality. Tooltips and narration must explain the requirement rather than equating the asterisk with an ordinary exact stack count.
 
-Icons retain names, tag/alternative information, required quantity, and shortages on hover and keyboard focus. Missing quantities also need a visible textual badge, not color alone. These compact ingredient views should fit the current recipes without ingredient pagination. Severe scale changes and long localized titles still require actual geometry checks; do not assume every future module fits a 3×3 region.
+Ingredient tooltips contain names and alternatives, without repeating per-cell quantities or readiness prose. Each current input position represents one required unit; a bright red bar marks a missing position without an overlaid number. Read provides complete quantities and missing amounts. Ordinary wrapped recipe titles have no duplicate tooltip; truncated titles and footer values retain a full-text fallback. These compact ingredient views should fit the current recipes without ingredient pagination. Severe scale changes and long localized titles still require actual geometry checks; do not assume every future module fits a 3×3 region.
 
 ## Group quantity variants without changing recipes
 
-The reviewed defaults contain 23 candidate single-input batch families: 19 wok families and four stockpot families, totaling 207 concrete recipes. For example, the nine porkchop recipes consume one through nine raw porkchops and return the corresponding number of cooked porkchops. These counts precede food filtering and data-pack changes; they are not the number of eligible families in a running pack.
+The reviewed defaults contain 23 candidate single-input batch families: 19 wok families and four stockpot families, totaling 207 concrete recipes. For example, the nine porkchop recipes consume one through nine raw porkchops and return the corresponding number of cooked porkchops. These counts come from the inspected defaults, before any future food-only filtering or data-pack changes; they are not the number of eligible families in a running pack.
 
 Present a compatible family as one entry with an explicit batch selection. Changing the selection must resolve to an actual member recipe and show its precise inputs and output count. Preserve original recipe IDs and favorites; grouping is a presentation projection, not a new recipe or a migration that replaces existing IDs. Match each real member against the selected stock before choosing a ready or near-match representative. Do not sum shortages across family members or hide an available small batch behind an unavailable large one.
 

@@ -44,11 +44,9 @@ When preferences are unavailable, keep item recovery independent of recipe prese
 
 ## Assets
 
-The inventory placeholder is a 32×32 single-color PNG (`#b68b5c`), not final item art. Editable sources and export targets belong in the [artwork guide](../assets/README.md); changing the item texture does not reskin Diegesis's open-book scene.
+The inventory placeholder is a 32×32 single-color PNG (`#b68b5c`), not final item art. Editable sources and export targets belong in the [artwork procedure](development.md#export-and-wire-artwork); changing the item texture does not reskin Diegesis's open-book scene.
 
-The ten upstream action PNGs preserve the pixels from re:form source `e19658da0cb7683afcd36d6a2d298effac57c68f`. Their adjacent [provenance manifest](../src/main/resources/assets/cookery_stock_aid/textures/gui/icons/provenance.json), [license](../src/main/resources/assets/cookery_stock_aid/textures/gui/icons/LICENSE), and [notice](../src/main/resources/assets/cookery_stock_aid/textures/gui/icons/NOTICE) retain identities, dimensions, and hashes; [NOTICE](../NOTICE) attributes them. They are asset copies in Stock-Aid's namespace, not a reason to change the provider version.
-
-Search and Close are user-selected Stock-Aid drawings, with separate rows, copy identities, and digests in `stock-aid-provenance.json` beside their PNGs. The former Recipe details drawing serves Show suggestions; its stable resource ID is retained.
+Image files are the artwork source of truth. The build packages the current runtime resources; an optional `assets/logo.png` is copied and declared for NeoForge automatically. Editable sources, export paths, and target behavior belong in [development](development.md#export-and-wire-artwork). [NOTICE](../NOTICE) and the accompanying license files retain authorship and upstream terms without prescribing the image contents.
 
 Vessel displays use actual ingredient alternatives. Soup-base displays use Cookery's `SoupBaseManager.getSoupBase(id)` and `ISoupBase.getDisplayStack()`; a missing display retains the registered ID as text. These displays do not inspect station contents. The smaller list font references Minecraft's supplied glyph texture without bundling that texture.
 
@@ -61,6 +59,8 @@ The nutrition row references Minecraft's supplied HUD food textures by resource 
 The bridge reuses Diegesis’s animated sheet renderer, native recipe selection, variant card, query matching, and memory. One measured list geometry supplies line wrapping, hit testing, visible-page notifications, page count, and selection restoration. At most the current and preceding list layouts are retained for page animation; language or resource reload invalidates their measurements. Small arrows keep the native broad footer hit areas. Registered actions are projected onto the same animated page planes and consume their own clicks before native move/selection; a consumer modal suppresses them.
 
 `BookMixinPlugin` checks exact untransformed Book, Sheet, Entry, and Leaf class digests. The reviewed beta.21 and beta.22 book implementations have identical bytes. A different implementation disables these injections and leaves the original toolbar/native behavior available. This guard is distinct from the broad beta.21+ provider admission policy. Unattached books retain native behavior even when the mixin is present.
+
+`BookBinding.keepVariantsOpen()` opts an inspection-only book into retaining its variants grid after native selection. The native selection, memory, and callback still run; only its automatic card closure is suppressed. `BatchBackButton` shares one measured hit/draw geometry below the grid, leaving native blank-space return intact. Stock-Aid opts in; the default preserves native behavior for other attached books. Shortage bars need no custom text pass or Page mixin.
 
 `BatchFamilies` is client presentation only. It compares repeated ordinary ingredients, output components and per-input count, station, vessel, base, and every supported processor parameter. It requires an unambiguous one-unit anchor and unique batch sizes. Every published page keeps its real recipe key; only Diegesis’s existing place/group field is shared. Stock matching happens for each real member before publication. No synthetic recipe, quality evaluator, favorite migration, or server protocol is introduced.
 

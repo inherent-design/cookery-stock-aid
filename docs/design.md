@@ -29,7 +29,7 @@ Normal and flexible wok/stockpot variants retain their own identities and semant
 
 ## Presentation and settings
 
-The current presentation keeps Diegesis's book, search, pages, and interaction rather than adding another renderer. The book scales to 110%; tray nodes remain independent. The default view places tray indices 1 through 9 from left to right. A user-rotated camera does not guarantee that screen order. The narrowly scoped client book extension is described in [the control and module plan](recipe-modules.md); future module extraction remains separate.
+The presentation keeps Diegesis's book, query matching, pages, and interaction rather than adding another renderer. The book scales to 110%; tray nodes remain independent. The default view places tray indices 1 through 9 from left to right. A user-rotated camera does not guarantee that screen order. The narrowly scoped client book extension is described in [the control and module plan](recipe-modules.md); future module extraction remains separate.
 
 The adapted book places favorites, selected favorite, and Read on page-edge controls, with a right-edge utility stack for Close, Search, Filters, Return all, and Settings. The right bookmark grows onto the page and has a pale selected glyph; its title exclusion is constant in both states. The native-toolbar fallback remains for unreviewed book implementations. Requirement icons come from actual item displays. The book does not add a station-not-checked notice.
 
@@ -41,7 +41,7 @@ Client preferences use one re:form file owner and editing workflow. Book tilt is
 
 The selected future architecture makes Cookery a module of a standalone food cookbook, with a Minecraft food-recipe module next. [Cookbook modules and book controls](recipe-modules.md) owns the proposed food scope, fixed and compact grids, conservative batch grouping, and extractable Diegesis bridge. Module rewriting and extraction have not started.
 
-Final item art and naming, survival acquisition, other access modes, and alternative tray materials remain separate choices. Evaluate them against concrete player needs before implementation.
+The item is named **Cooking: The Book**. Survival acquisition uses a shapeless book-and-bowl craft or an exact one-book Cookery wok recipe with normal oil, heat, and stirring. The cookbook acquisition recipe remains available to the cooking system but is excluded from meal suggestions and favorites. Other access modes, final artwork, and alternative tray materials remain separate choices.
 
 The source, item, favorite, and persistence contracts must survive any expansion. Preference approval, a browser preview, a build, and a gameplay check establish different facts; keep those distinctions in review and [verification](verification.md).
 

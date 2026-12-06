@@ -181,7 +181,7 @@ final class CookbookSource implements BookSource {
         float titleWidth = Math.min(width - 13, 57 - (x + 13));
         float titleScale = scale;
         while (wrappedHeight(title, titleWidth, titleScale, 20) > 14 && titleScale > .34f) titleScale -= .02f;
-        c.tooltip(x, y, width, 14, List.of(title));
+        if (Minecraft.getInstance().font.split(title, Math.max(1, (int)(titleWidth / titleScale))).size() > 3) c.tooltip(x, y, width, 14, List.of(title));
         y += Math.max(10, c.wrapped(title, x + 13, y, titleWidth, titleScale, 3)) + 2;
         y += NutritionDisplay.draw(c, nutrition.get(page.key().toString()), x, y, width, scale, previousPreferences == null || previousPreferences.nutritionNumbers()) + 2;
         y += c.wrapped(Component.literal(entry.station() + " · " + (entry.flexible() ? "Flexible" : "Normal")), x, y, width, scale * .9f, 1) + 2;
@@ -197,13 +197,9 @@ final class CookbookSource implements BookSource {
             if (i >= entry.ingredients().size()) continue;
             var ingredient = entry.ingredients().get(i); var choices = ingredient.getItems();
             if (choices.length > 0) c.item(choices[Math.floorMod((int)c.time(), choices.length)], sx + 1, sy + 1, 8);
-            Component label = ingredientName(ingredient).copy().append(" ×1");
-            List<Component> tip = new ArrayList<>(); tip.add(label);
-            if (entry.flexible()) tip.add(Component.literal("Required ingredient type. Native cooking determines quality."));
+            List<Component> tip = List.of(ingredientName(ingredient));
             if (missing[i] > 0) {
-                tip.add(Component.literal("1 missing").withStyle(ChatFormatting.RED));
-                c.rect(sx, sy + cell - 1, cell, 1, 0xFFB52F2F, 2);
-                c.text(Component.literal("−1").withStyle(ChatFormatting.RED), sx + cell - 7, sy + cell - 4, .36f);
+                c.rect(sx, sy + cell - 1, cell, 1, 0xFFFF5555, 2);
             }
             if (entry.flexible()) c.text(Component.literal("*"), sx + 1, sy, .4f);
             c.tooltip(sx, sy, cell, cell, tip);
@@ -217,18 +213,17 @@ final class CookbookSource implements BookSource {
         Component baseName = Component.literal(entry.soupBase() == null ? "" : baseName(entry.soupBase()));
         while (y + footerHeight(vesselName, baseName, width, footerScale, entry.soupBase() != null) > c.height() - 2 && footerScale > .28f) footerScale -= .01f;
         y = Math.max(y, c.height() - 2 - footerHeight(vesselName, baseName, width, footerScale, entry.soupBase() != null));
-        float vesselHeight = Minecraft.getInstance().font.lineHeight * footerScale + wrappedHeight(vesselName, width - (vesselIcon ? 9 : 0), footerScale, 3) + 2;
-        c.tooltip(x, y, width, vesselHeight, List.of(Component.literal("Vessel: ").append(vesselName)));
+        float vesselHeight = Minecraft.getInstance().font.lineHeight * footerScale + wrappedHeight(vesselName, width - 9, footerScale, 3) + 2;
+        if (Minecraft.getInstance().font.split(vesselName, Math.max(1, (int)((width - 9) / footerScale))).size() > 3) c.tooltip(x, y, width, vesselHeight, List.of(vesselName));
         if (vesselIcon) c.item(vessels[0], x, y, 7);
-        float textX = x + (vesselIcon ? 9 : 0), textWidth = width - (vesselIcon ? 9 : 0);
+        float textX = x + 9, textWidth = width - 9;
         c.text(Component.literal("Vessel:"), textX, y, footerScale);
         y += Minecraft.getInstance().font.lineHeight * footerScale;
         y += c.wrapped(vesselName, textX, y, textWidth, footerScale, 3) + 2;
         if (entry.soupBase() != null) {
-            float baseHeight = Minecraft.getInstance().font.lineHeight * footerScale + wrappedHeight(baseName, width - (base.isEmpty() ? 0 : 9), footerScale, 3);
-            c.tooltip(x, y, width, baseHeight, List.of(Component.literal("Base: ").append(baseName), Component.literal(entry.soupBase().toString())));
+            float baseHeight = Minecraft.getInstance().font.lineHeight * footerScale + wrappedHeight(baseName, width - 9, footerScale, 3);
+            if (Minecraft.getInstance().font.split(baseName, Math.max(1, (int)((width - 9) / footerScale))).size() > 3) c.tooltip(x, y, width, baseHeight, List.of(baseName));
             if (!base.isEmpty()) c.item(base, x, y, 7);
-            textX = x + (base.isEmpty() ? 0 : 9); textWidth = width - (base.isEmpty() ? 0 : 9);
             c.text(Component.literal("Base:"), textX, y, footerScale);
             y += Minecraft.getInstance().font.lineHeight * footerScale;
             c.wrapped(baseName, textX, y, textWidth, footerScale, 3);

@@ -18,4 +18,6 @@ public interface BookBinding {
     default String keyboardFocus() { return ""; }
     /** The consumer can suppress controls while its own modal owns input. */
     default boolean acceptsInput() { return true; }
+    /** Keep a variants grid available after an inspection-only recipe selection. */
+    default boolean keepVariantsOpen() { return false; }
 }

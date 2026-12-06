@@ -24,7 +24,7 @@ public final class BookGeometryChecks {
             require(seen.equals(java.util.stream.IntStream.range(0, heights.size()).boxed().toList()), "Every row appears exactly once"); assertions++;
         }
         try {
-            for (boolean altered : new boolean[]{false, true}) {
+            for (String altered : List.of("", "Book")) {
                 var url = design.inherent.diegesisbook.BookMixinPlugin.class.getProtectionDomain().getCodeSource().getLocation();
                 try (var loader = new java.net.URLClassLoader(new java.net.URL[]{url}, BookGeometryChecks.class.getClassLoader()) {
                     @Override public Class<?> loadClass(String name) throws ClassNotFoundException {
@@ -32,16 +32,23 @@ public final class BookGeometryChecks {
                         return super.loadClass(name);
                     }
                     @Override public java.io.InputStream getResourceAsStream(String name) {
-                        if (altered && name.equals("com/pockyl/diegesis/api/client/book/Book.class")) return new java.io.ByteArrayInputStream(new byte[]{0});
+                        if (!altered.isEmpty() && name.equals("com/pockyl/diegesis/api/client/book/" + altered + ".class")) return new java.io.ByteArrayInputStream(new byte[]{0});
                         return super.getResourceAsStream(name);
                     }
                 }) {
                     var plugin=(org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin)loader.loadClass("design.inherent.diegesisbook.BookMixinPlugin").getConstructor().newInstance();
                     plugin.onLoad("design.inherent.diegesisbook.mixin");
-                    require(plugin.shouldApplyMixin("com.pockyl.diegesis.api.client.book.Book", "BookMixin") != altered, "Exact implementation admits; changed bytes keep fallback"); assertions++;
+                    require(plugin.shouldApplyMixin("com.pockyl.diegesis.api.client.book.Book", "BookMixin") == altered.isEmpty(), "Exact implementation admits; changed bytes keep fallback"); assertions++;
                 }
             }
         } catch (Exception e) { throw new AssertionError("Implementation guard check", e); }
+        for(int count=1;count<=12;count++)for(boolean paged:new boolean[]{false,true}){
+            var back=design.inherent.diegesisbook.BatchBackButton.below(count,paged);
+            float bottom=5+((count+2)/3)*18-1,limit=paged?83:92;
+            require(back.y()>=bottom&&back.y()+back.height()<=limit,"Batch back hit area stays between grid and footer");assertions++;
+            require(back.contains(36,back.centerY())&&!back.contains(10,back.centerY()),"Centered arrow and blank-space return have distinct hit areas");assertions++;
+            require(Math.abs(back.centerY()-(bottom+limit)/2)<.001f,"Arrow is vertically centered in remaining whitespace");assertions++;
+        }
         System.out.println(assertions + " measured book geometry assertions passed.");
     }
     private static void require(boolean b, String s) { if (!b) throw new AssertionError(s); }

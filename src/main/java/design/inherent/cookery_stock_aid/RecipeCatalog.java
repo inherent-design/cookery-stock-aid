@@ -32,7 +32,12 @@ public final class RecipeCatalog {
     }
 
     public static boolean isCookery(Recipe<?> recipe) {
-        return recipe instanceof PotRecipe || recipe instanceof FlexPotRecipe || recipe instanceof StockpotRecipe || recipe instanceof FlexStockpotRecipe;
+        // Acquisition is available in the recipe manager, but the cookbook itself is not a dish suggestion.
+        if (recipe instanceof PotRecipe p) return !p.result().is(Cookbook.ITEM);
+        if (recipe instanceof FlexPotRecipe p) return !p.result().is(Cookbook.ITEM);
+        if (recipe instanceof StockpotRecipe p) return !p.result().is(Cookbook.ITEM);
+        if (recipe instanceof FlexStockpotRecipe p) return !p.result().is(Cookbook.ITEM);
+        return false;
     }
 
     public static List<Entry> read(RecipeManager manager, HolderLookup.Provider registries) {

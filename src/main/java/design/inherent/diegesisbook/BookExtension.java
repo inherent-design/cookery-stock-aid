@@ -92,6 +92,24 @@ public final class BookExtension {
     @SuppressWarnings("unchecked") private static List<Object> variants(Object place) { return (List<Object>)call(place, "variants"); }
     /** Retain an explicitly chosen member; otherwise use the source's first ranked concrete recipe. */
     public Object preferred(Object place) { var variants = variants(place); Object picked = get(book, "picked"); return picked != null && variants.contains(picked) ? picked : variants.getFirst(); }
+    public boolean keepVariantsOpen() { return binding.keepVariantsOpen() && get(book, "openPlace") != null; }
+    public BatchBackButton batchBackButton() {
+        if (!keepVariantsOpen()) return null;
+        int count = listed().size(), page = (int)get(book, "page"), perPage = (int)call(book, "perPage");
+        return BatchBackButton.below(Math.min(perPage, count - page * perPage), count > perPage);
+    }
+    private boolean overBatchBack() { var back = batchBackButton(); return interactive() && back != null && back.contains(pointerX, pointerY); }
+    public void drawBatchBack(Object sheet, Object leaf, boolean live) {
+        if (!binding.keepVariantsOpen() || !(boolean)call(leaf, "card")) return;
+        int count = list(leaf).size(), page = (int)call(leaf, "page"), perPage = 12;
+        var back = BatchBackButton.below(Math.min(perPage, count - page * perPage), count > perPage);
+        PoseStack pose = (PoseStack)get(sheet, "poseStack");
+        pose.pushPose();
+        try {
+            pose.translate(back.x() + back.width() / 2 - 3.6f, back.centerY() - 3.3f, 0); pose.scale(.6f, .6f, 1);
+            call(sheet, "arrow", 0f, 0f, false, live && overBatchBack());
+        } finally { pose.popPose(); }
+    }
     public boolean drawList(Object sheet, Object leaf, boolean live) {
         if ((boolean)call(leaf, "card") || !source().listedAsLines() || source().spreads()) return false;
         var entries = list(leaf); measure(entries); int current = (int)call(leaf, "page");
@@ -147,7 +165,7 @@ public final class BookExtension {
     }
     public boolean interactive() { return binding.acceptsInput() && (boolean)get(book, "wanted") && (float)get(book, "open") >= 1 && (float)get(book, "flip") >= 1; }
     private BookBinding.Action hovered() { if (!interactive()) return null; return binding.actions().stream().filter(a -> a.id().equals(hovered)).findFirst().orElse(null); }
-    public boolean overAction() { return hovered() != null; }
+    public boolean overAction() { return hovered() != null || overBatchBack(); }
     public void cursor(StationView view) {
         hovered = ""; pointerX = Float.NaN; pointerY = Float.NaN; if (!interactive() || !view.isFocused()) return;
         String node = ((BookStyle)get(book, "style")).node();
@@ -171,6 +189,7 @@ public final class BookExtension {
     }
     public boolean click(StationView view, int button) {
         cursor(view); var action = hovered();
+        if (button == 0 && overBatchBack()) { if (query != null) query.blur(); call(book, "closePlace"); return true; }
         if (query != null && query.expanded()) {
             var geometry = queryGeometry();
             if (geometry != null && geometry.contains(pointerX,pointerY)) {
@@ -189,15 +208,16 @@ public final class BookExtension {
 
     public void tooltip(StationView view) {
         var action = hovered();
+        if (action == null && overBatchBack()) { recipeTooltip(view, Component.literal("Back to recipes")); return; }
         if (action == null && interactive()) action = binding.actions().stream().filter(a -> a.id().equals(binding.keyboardFocus())).findFirst().orElse(null);
         if (action == null && interactive()) {
             Object nativeHover = get(book, "hovered");
             if (nativeHover != null) {
-                BookPage p = page(shown(nativeHover));
-                Component text = source().known(p) ? p.result().getHoverName().copy().append(p.note().getString().isBlank() ? "" : ". " + p.note().getString()) : Component.literal("Unknown recipe");
-                if (variants(nativeHover).size() > 1) text = text.copy().append(". " + variants(nativeHover).size() + " batch recipes. Click to choose an exact batch.");
-                Component full = text;
-                view.node(((BookStyle)get(book, "style")).node()).ifPresent(n -> { n.setTooltip(full); set(book, "tip", full); });
+                BookPage p = page(get(book, "openPlace") != null ? nativeHover : shown(nativeHover));
+                Component text = null;
+                if (get(book, "openPlace") != null) text = p.result().getHoverName().copy().append(p.result().getCount() > 1 ? " ×" + p.result().getCount() : "");
+                else if (clippedListTitle(nativeHover)) text = p.result().getHoverName();
+                recipeTooltip(view, text);
             }
         }
         if (action != null) { var a = action;
@@ -213,6 +233,16 @@ public final class BookExtension {
             }
             Component shownLabel = label;
             view.node(((BookStyle)get(book, "style")).node()).ifPresent(n -> { n.setTooltip(shownLabel); set(book, "tip", shownLabel); n.setTooltipItem(ItemStack.EMPTY); set(book, "tipItem", ItemStack.EMPTY); }); }
+    }
+    private boolean clippedListTitle(Object entry) {
+        var entries = listed(); measure(entries);
+        for (int i = 0; i < entries.size(); i++) if (variants(entries.get(i)).contains(entry))
+            return Minecraft.getInstance().font.split(page(entry).result().getHoverName(), 94).size() > names.get(i).size();
+        return false;
+    }
+    private void recipeTooltip(StationView view, Component text) {
+        view.node(((BookStyle)get(book, "style")).node()).ifPresent(n -> { n.setTooltip(text); n.setTooltipItem(ItemStack.EMPTY); });
+        set(book, "tip", text); set(book, "tipItem", ItemStack.EMPTY);
     }
     public void drawActions(PoseStack pose, MultiBufferSource buffers, boolean left, boolean resting) {
         if (!resting || (float)get(book, "open") < 1) return;

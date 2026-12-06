@@ -17,6 +17,22 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def check_packaged_resources(root, jar):
+    resource_root = root / 'src/main/resources'
+    names = set(jar.namelist())
+    for directory in ('assets/cookery_stock_aid', 'data/cookery_stock_aid'):
+        for asset in (resource_root / directory).rglob('*'):
+            if asset.is_file():
+                name = asset.relative_to(resource_root).as_posix()
+                require(name in names, f'Resource missing from product: {name}')
+                require(jar.read(name) == asset.read_bytes(), f'Packaged resource differs from source: {name}')
+    logo = root / 'assets/logo.png'
+    if logo.is_file():
+        name = 'assets/cookery_stock_aid/logo.png'
+        require(name in names, 'Logo missing from product')
+        require(jar.read(name) == logo.read_bytes(), 'Packaged logo differs from assets/logo.png')
+
+
 def check(root, artifacts=False):
     properties = dict(
         line.split('=', 1) for line in (root / 'gradle.properties').read_text(encoding="utf-8").splitlines()
@@ -25,6 +41,8 @@ def check(root, artifacts=False):
     raw = (root / 'src/main/resources/META-INF/neoforge.mods.toml').read_text(encoding="utf-8")
     for key in ('mod_version', 'neo_minimum', 'fml_minimum'):
         raw = raw.replace('${' + ('version' if key == 'mod_version' else key) + '}', properties[key])
+    raw = raw.replace('${menu_logo}', 'logoFile="assets/cookery_stock_aid/logo.png"\nlogoBlur=false'
+                      if (root / 'assets/logo.png').is_file() else '')
     pins = json.loads((root / 'gradle/integrations.json').read_text(encoding="utf-8"))
     for pin in pins.values():
         raw = raw.replace('${' + pin['runtime']['modId'] + '_range}', pin['runtime']['range'])
@@ -59,15 +77,8 @@ def check(root, artifacts=False):
             require((doc.parent / unquote(target)).exists(), f'{doc.name}: missing link {link}')
     icon_root = root / 'src/main/resources/assets/cookery_stock_aid/textures/gui/icons'
     if icon_root.exists():
-        icon_manifest = json.loads((icon_root / 'provenance.json').read_text(encoding='utf-8'))
-        own_manifest = json.loads((icon_root / 'stock-aid-provenance.json').read_text(encoding='utf-8'))
-        require(own_manifest['license'] == 'Apache-2.0', 'Stock-Aid icon license changed')
-        require(icon_manifest['license'] == 'Apache-2.0', 'Reviewed icon license changed')
-        require((icon_root / 'LICENSE').read_bytes() == (root / 'LICENSE').read_bytes(), 'Icon license missing or changed')
-        require((icon_root / 'NOTICE').is_file(), 'Original icon notice missing')
-        for icon in icon_manifest['icons'] + own_manifest['icons']:
-            require(hashlib.sha256((icon_root / icon['file']).read_bytes()).hexdigest() == icon['sha256'],
-                    f'Reviewed icon bytes changed: {icon["id"]}')
+        require((icon_root / 'LICENSE').is_file(), 'Icon license missing')
+        require((icon_root / 'NOTICE').is_file(), 'Icon attribution missing')
     if artifacts:
         stem = f"cookery-stock-aid-{properties['mod_version']}"
         product = root / f'build/libs/{stem}.jar'
@@ -82,10 +93,7 @@ def check(root, artifacts=False):
                 require(not any(n.startswith(('com/', 'net/')) or n.endswith('.jar') for n in names),
                         'Foreign classes or nested dependency JAR in product')
                 if path == product:
-                    if icon_root.exists():
-                        for asset in icon_root.iterdir():
-                            require(jar.read('assets/cookery_stock_aid/textures/gui/icons/' + asset.name) == asset.read_bytes(),
-                                    f'Packaged icon/provenance differs: {asset.name}')
+                    check_packaged_resources(root, jar)
                     require('design/inherent/cookery_stock_aid/StockAid.class' in names, 'Entrypoint missing')
                     require(jar.read('META-INF/neoforge.mods.toml').decode() == raw, 'Packaged metadata mismatch')
                     require(jar.read('LICENSE') == (root / 'LICENSE').read_bytes(), 'License missing or changed')

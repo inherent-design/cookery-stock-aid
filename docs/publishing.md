@@ -4,11 +4,19 @@ This guide describes the delivery contract; following it requires separate publi
 
 ## Prepare the source
 
-Choose a unique version in `gradle.properties` before emitting changed product bytes. Use a compatible maintenance version for compatible changes; do not disguise an API, format, or authority break as a patch. Preserve preceding artifacts and their source identities.
+Choose a unique version in `gradle.properties` before sharing a changed candidate or release. Local development builds can be regenerated while editing; there is no version or artwork-manifest ceremony for each drawing change. Use a compatible maintenance version for compatible changes; do not disguise an API, format, or authority break as a patch. Preserve preceding artifacts and their source identities.
 
 Reconcile [usage](usage.md), compatibility metadata/guard, [verification](verification.md), and the actual changed-consumer checks. Record the tested dependency set, admitted families/qualifiers, known exclusions, and failure recovery. An admission range is not evidence that all its versions work.
 
 The current source resolves public provider artifacts through scoped repositories and exact digests. A future private input must satisfy [reviewed provisioning](development.md#private-provider-inputs) and hosted access before expecting release checks to work. Historical private artifacts are evidence, not public install instructions.
+
+## Review artwork and metadata
+
+Keep the display name, mod ID, description, target, dependencies, support links, and license consistent with the source and README. Describe the features actually included. A shared candidate or public artifact keeps its delivered identity; later art edits belong to the next delivery, not an overwritten download.
+
+The [artwork procedure](development.md#export-and-wire-artwork) owns image paths and NeoForge 1.21.1 behavior. The build automatically packages and declares `assets/logo.png` when present; a header is documentation/release artwork for this target. Ordinary packaging checks make sure a build contains the current files, while release checks verify the artifact being delivered.
+
+Inspect the result where it is used and retain applicable licenses/credits for external sources. Logos, headers, inventory textures, and the open-book scene are separate surfaces. Screenshots should show the delivered build honestly; an export alone does not establish an in-game result.
 
 ## Obtain checked artifacts
 
