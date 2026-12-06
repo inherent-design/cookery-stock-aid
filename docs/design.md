@@ -29,7 +29,7 @@ Normal and flexible wok/stockpot variants retain their own identities and semant
 
 ## Presentation and settings
 
-The accepted presentation keeps Diegesis's book, search, pages, and interaction rather than adding another renderer or patching upstream. The book scales to 110%; tray nodes remain independent. The default view places tray indices 1 through 9 from left to right. A user-rotated camera does not guarantee that screen order.
+The current presentation keeps Diegesis's book, search, pages, and interaction rather than adding another renderer. The book scales to 110%; tray nodes remain independent. The default view places tray indices 1 through 9 from left to right. A user-rotated camera does not guarantee that screen order. The selected next direction permits a narrowly scoped client book extension; its [control and module proposal](recipe-modules.md) separates that work from current runtime behavior.
 
 The toolbar keeps the three source/favorite controls labeled and uses four direct icon actions instead of an Actions popup. Requirement icons come from the actual item displays. The book does not add a station-not-checked notice.
 
@@ -39,7 +39,9 @@ Client preferences use one re:form file owner and editing workflow. Book tilt is
 
 ## Future choices
 
-Final item art and naming, survival acquisition, additional processors/access modes, tighter variant grouping, and alternative tray materials are possible extensions, not unfinished parts of the current workflow. Evaluate them against concrete player needs before implementation.
+The selected future architecture makes Cookery a module of a standalone food cookbook, with a Minecraft food-recipe module next. [Cookbook modules and book controls](recipe-modules.md) owns the proposed food scope, fixed and compact grids, conservative batch grouping, and extractable Diegesis bridge. Module rewriting and extraction have not started.
+
+Final item art and naming, survival acquisition, other access modes, and alternative tray materials remain separate choices. Evaluate them against concrete player needs before implementation.
 
 The source, item, favorite, and persistence contracts must survive any expansion. Preference approval, a browser preview, a build, and a gameplay check establish different facts; keep those distinctions in review and [verification](verification.md).
 

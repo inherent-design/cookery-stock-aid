@@ -6,7 +6,7 @@ Own focused changes end to end and preserve unrelated work. Canonical names are 
 
 Start with [development](docs/development.md). [Usage](docs/usage.md) owns player controls/settings; [design](docs/design.md) owns accepted rationale and future choices; [architecture](docs/architecture.md) and [developer reference](docs/developer-api.md) own authority, lifecycle, and data/API contracts. [Integration](docs/integration.md) owns exact inputs and runtime admission. Do not duplicate these specifications here.
 
-The target is Minecraft 1.21.1 on NeoForge. Preserve the held-only real-item workflow, existing books/preferences, and server authority. Do not add another inventory writer, configuration serializer/draft, transport, cooking override, or upstream mixin to bypass an integration gap. No recipe-manager scan or side effect belongs in drawing. Do not copy upstream implementations or assets without reviewed rights and attribution.
+The target is Minecraft 1.21.1 on NeoForge. Preserve the held-only real-item workflow, existing books/preferences, and server authority. Do not add another inventory writer, configuration serializer/draft, transport, or cooking override. Upstream mixins remain prohibited except for the user-selected client-only Diegesis book extension described in [the control and module proposal](docs/recipe-modules.md). Keep that bridge generic, scoped to explicitly attached books, and separate from recipe/provider code; do not expand the exception to other integration gaps. Module extraction is planned, not authorization to start a rewrite. No recipe-manager scan or side effect belongs in drawing. Do not copy upstream implementations or assets without reviewed rights and attribution.
 
 ## Work and verify safely
 
