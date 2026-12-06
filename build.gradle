@@ -92,6 +92,15 @@ neoForge {
             jvmArgument '-Xmx2G'
             disableIdeRun()
         }
+        bookReview {
+            client()
+            gameDirectory = file('runs/game-tests')
+            programArguments.addAll '--quickPlaySingleplayer', 'world'
+            systemProperty 'stockaid.reviewBook', 'true'
+            systemProperty 'stockaid.fixtureRoot', file('runs/game-tests').absolutePath
+            jvmArgument '-Xmx2G'
+            disableIdeRun()
+        }
         nativeRemoteServer {
             server()
             gameDirectory = file('runs/remote-server')
@@ -251,3 +260,11 @@ tasks.register('securityDependencies') {
         configurations.integrationContractCompileClasspath.resolve()
     }
 }
+
+tasks.register('verifyBookGeometry', JavaExec) {
+    group = 'verification'
+    dependsOn tasks.named('integrationContractClasses')
+    classpath = sourceSets.integrationContract.runtimeClasspath
+    mainClass = 'design.inherent.cookery_stock_aid.BookGeometryChecks'
+}
+tasks.named('check') { dependsOn tasks.named('verifyBookGeometry') }

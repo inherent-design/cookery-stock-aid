@@ -60,10 +60,12 @@ def check(root, artifacts=False):
     icon_root = root / 'src/main/resources/assets/cookery_stock_aid/textures/gui/icons'
     if icon_root.exists():
         icon_manifest = json.loads((icon_root / 'provenance.json').read_text(encoding='utf-8'))
+        own_manifest = json.loads((icon_root / 'stock-aid-provenance.json').read_text(encoding='utf-8'))
+        require(own_manifest['license'] == 'Apache-2.0', 'Stock-Aid icon license changed')
         require(icon_manifest['license'] == 'Apache-2.0', 'Reviewed icon license changed')
         require((icon_root / 'LICENSE').read_bytes() == (root / 'LICENSE').read_bytes(), 'Icon license missing or changed')
         require((icon_root / 'NOTICE').is_file(), 'Original icon notice missing')
-        for icon in icon_manifest['icons']:
+        for icon in icon_manifest['icons'] + own_manifest['icons']:
             require(hashlib.sha256((icon_root / icon['file']).read_bytes()).hexdigest() == icon['sha256'],
                     f'Reviewed icon bytes changed: {icon["id"]}')
     if artifacts:
@@ -75,7 +77,7 @@ def check(root, artifacts=False):
             with zipfile.ZipFile(path) as jar:
                 require(jar.testzip() is None, f'Corrupt archive: {path}')
                 names = jar.namelist()
-                require(not any('ApiContract' in n or 'DependencyAdmission' in n or 'RuntimeAdmissionChecks' in n or 'IngredientAllocationChecks' in n or '/nativetest/' in n for n in names),
+                require(not any('ApiContract' in n or 'DependencyAdmission' in n or 'RuntimeAdmissionChecks' in n or 'IngredientAllocationChecks' in n or 'BookGeometryChecks' in n or '/nativetest/' in n for n in names),
                         'Integration probe leaked into product')
                 require(not any(n.startswith(('com/', 'net/')) or n.endswith('.jar') for n in names),
                         'Foreign classes or nested dependency JAR in product')

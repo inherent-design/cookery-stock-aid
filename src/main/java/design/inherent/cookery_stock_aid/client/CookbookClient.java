@@ -24,7 +24,7 @@ public final class CookbookClient {
     public static void register(IEventBus bus, ModContainer mod) {
         CookbookPreferences.register(NeoForgeClientRegistration.of(bus, mod));
         bus.addListener((net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) ->
-                event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) NutritionDisplay::reload));
+                event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) resources -> { NutritionDisplay.reload(resources); design.inherent.diegesisbook.BookExtension.resourcesChanged(); }));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RecipesUpdatedEvent event) -> CookbookSource.recipeEpoch++);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post event) -> refreshScene());
         bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> {
@@ -40,7 +40,7 @@ public final class CookbookClient {
         var scene = SceneDefinition.builder().camera(CameraRig.HELD).workPlane(4)
                 .inventoryDrawer(InventoryDrawer.DEFAULT)
                 .node(NodeDefinition.builder(BookStyle.DEFAULT.node()).transform(Transform.at(8, 7, 8).withRotation(-tilt, 0, 0).withScale(1.1f))
-                        .collider(new Box(new Vector3f(-8, 0, -5), new Vector3f(8, 1, 5))).build());
+                        .collider(new Box(new Vector3f(-10, 0, -6), new Vector3f(8, 1, 6))).build());
         for (int i = 0; i < Cookbook.SLOTS; i++) {
             // Held camera projects decreasing scene X from left to right; keep persistent indices in reading order.
             scene.node(NodeDefinition.builder("tray_" + i).at(-.8f + (Cookbook.SLOTS - 1 - i) * 2.2f, 5, 2.2f)

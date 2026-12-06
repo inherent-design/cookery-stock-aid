@@ -18,7 +18,7 @@ The cookbook has no survival crafting recipe. With cheats or operator permission
 
 Hold the book and use it, normally with right-click. A new book uses **Auto**: an empty tray includes your player inventory; adding ingredients switches its effective source to tray only; clearing it includes inventory again. Manual source choices stay selected through tray changes.
 
-Open **Filters** to choose the source and allow up to three missing ingredient types. The default is one; zero shows ready stock only. Favorites and tray contents stay on the book. **Return all to inventory** moves tray items back only when ordinary inventory storage has enough room.
+Open **Filters** to choose the source and allow up to three missing ingredient types. The default is one; zero shows ready stock only. Search while typing, save favorites, and inspect compact ingredient grids. Favorites and tray contents stay on the book. **Return all to inventory** moves tray items back only when ordinary inventory storage has enough room.
 
 <a id="cookbook-workflow"></a>
 

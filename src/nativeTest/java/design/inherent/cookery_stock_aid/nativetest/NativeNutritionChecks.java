@@ -16,16 +16,16 @@ final class NativeNutritionChecks {
         var constructor=values.getDeclaredConstructor(int.class,float.class);constructor.setAccessible(true);
         var draw=display.getDeclaredMethod("draw",PageCanvas.class,values,float.class,float.class,float.class,float.class,boolean.class);draw.setAccessible(true);
         List<Map<String,Object>> cases=new ArrayList<>();
-        for(boolean numbers:new boolean[]{true,false}) for(float[] input:new float[][]{{12,12},{3,.5f},{0,0},{24,22.25f},{0,Float.NaN}}) {
+        for(boolean numbers:new boolean[]{true,false}) for(float[] input:new float[][]{{12,12},{3,.5f},{0,0},{24,22.25f},{2,.04f},{2,6.4000001f},{0,Float.NaN}}) {
             int hunger=(int)input[0];float saturation=input[1];
             List<String> sprites=new ArrayList<>(), text=new ArrayList<>(),tips=new ArrayList<>();
-            List<List<Float>> goldPixels=new ArrayList<>(), blackPixels=new ArrayList<>();List<Integer> depths=new ArrayList<>();
+            List<List<Float>> goldPixels=new ArrayList<>(), blackPixels=new ArrayList<>();List<Integer> depths=new ArrayList<>();List<List<Float>> unitIcons=new ArrayList<>();
             PageCanvas canvas=(PageCanvas)Proxy.newProxyInstance(PageCanvas.class.getClassLoader(),new Class<?>[]{PageCanvas.class},(proxy,method,args)->{
                 switch(method.getName()) {
                     case "image" -> {
                         String sprite=args[0].toString();sprites.add(sprite);depths.add((Integer)args[12]);
                         require(Minecraft.getInstance().getResourceManager().getResource((net.minecraft.resources.ResourceLocation)args[0]).isPresent(),"HUD texture resolves in actual client");
-                        float x=((Number)args[7]).floatValue(),w=((Number)args[9]).floatValue();require(x>=3 && x+w<=108,"Icon row stays within available width");return null;
+                        float x=((Number)args[7]).floatValue(),w=((Number)args[9]).floatValue();unitIcons.add(List.of(x,((Number)args[8]).floatValue(),w,((Number)args[10]).floatValue()));require(x>=3 && x+w<=108,"Icon row stays within available width");return null;
                     }
                     case "rect" -> {
                         boolean black=(Integer)args[4]==0xFF000000;
@@ -48,9 +48,11 @@ final class NativeNutritionChecks {
             if(numbers && Float.isFinite(saturation)) {
                 require(full==2 && half==0 && empty==0 && !goldPixels.isEmpty(),"Numeric mode always has two full unit icons, independent of gain");
                 require(tips.isEmpty(),"Numeric mode does not require a tooltip");
+                require(unitIcons.equals(List.of(List.of(4f,21f,9f,9f),List.of(56.5f,21f,9f,9f))),"Equal nutrition cells keep fixed icon positions and size across gains");
                 if(hunger==12)require(text.equals(List.of("+12","+12")),"Twelve-point amounts are directly visible");
                 if(hunger==3)require(text.equals(List.of("+3","+0.5")),"Fractional saturation is directly visible");
-                if(hunger==24)require(text.equals(List.of("+24","+22.25")),"Numeric amounts have no twenty-point cap");
+                if(hunger==24)require(text.equals(List.of("+24","+22.3")),"Numeric amounts have no twenty-point cap");
+                if(hunger==2)require(text.equals(saturation<.1f?List.of("+2","<0.1"):List.of("+2","+6.4")),"Human rounding avoids float tails and false zero");
                 if(hunger==0)require(text.equals(List.of("+0","+0")),"Known zeros stay explicit");
             } else if(!numbers) {
             if(hunger==12)require(full==6 && half==0 && empty==0 && !goldPixels.isEmpty() && tips.equals(List.of("Hunger: +12","Saturation: +12")),"Twelve points map to six symbols and exact tooltip");

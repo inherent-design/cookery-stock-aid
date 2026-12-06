@@ -13,7 +13,34 @@ import net.minecraft.resources.ResourceLocation;
 import org.lwjgl.glfw.GLFW;
 
 /** Native controls over the existing book and server commands; the filter owns no separate draft. */
-final class CookbookControls implements ScreenOverlay {
+final class CookbookControls implements ScreenOverlay, design.inherent.diegesisbook.BookBinding {
+    private boolean extended;
+    private Runnable search;
+    private final CookbookSearchInput queryInput = new CookbookSearchInput();
+    void search(Runnable action) { search = action; }
+    @Override public java.util.Optional<design.inherent.diegesisbook.BookTextInput> queryInput() { return java.util.Optional.of(queryInput); }
+    void extended(boolean value) { if (extended != value) { extended = value; captions = ""; } }
+    @Override public boolean acceptsInput() { return !closed && menu == Menu.NONE && source.view.isFocused(); }
+    @Override public String keyboardFocus() { return keyboardFocus ? focus : ""; }
+    @Override public List<design.inherent.diegesisbook.BookBinding.Action> actions() {
+        update(); List<design.inherent.diegesisbook.BookBinding.Action> result = new ArrayList<>();
+        for (int i = 0; i < Math.min(8, buttons.size()); i++) {
+            String id = ids.get(i); boolean bookmark = id.equals("favorites") || id.equals("favorite");
+            float x = id.equals("favorites") ? 12.706f : id.equals("favorite") ? 136.050f : 149.5f;
+            float y = switch (id) { case "favorites" -> -5.5f; case "favorite" -> 2.086f; case "close" -> 6.5f; case "search" -> 20.5f; case "filters" -> 34.5f; case "return" -> 48.5f; case "settings" -> 62.5f; default -> 85.410f; };
+            float width = id.equals("favorites") ? 13 : id.equals("favorite") ? 10 : 11;
+            float height = id.equals("favorites") ? 11 : id.equals("favorite") ? 16.2f : 13;
+            String icon = icon(id);
+            result.add(new design.inherent.diegesisbook.BookBinding.Action(id,x,y,width,height,icon == null ? null : ResourceLocation.fromNamespaceAndPath("cookery_stock_aid","textures/gui/icons/" + icon + ".png"),description(buttons.get(i)),buttons.get(i).active,id.equals("favorite") ? source.isFavorite() : id.equals("favorites") && source.favoritesOnly,bookmark,
+                    bookmark ? design.inherent.diegesisbook.BookBinding.Edge.TOP : design.inherent.diegesisbook.BookBinding.Edge.OUTER_RIGHT,
+                    id.equals("search") ? design.inherent.diegesisbook.BookBinding.Role.QUERY : design.inherent.diegesisbook.BookBinding.Role.ACTION));
+        }
+        return List.copyOf(result);
+    }
+    @Override public void activate(String id) {
+        update(); int i = ids.indexOf(id);
+        if (i >= 0 && buttons.get(i).active && !closed && source.view.isFocused()) { setFocus(id, false); buttons.get(i).onPress(); }
+    }
     private enum Menu { NONE, FILTERS }
     private final CookbookSource source;
     private final List<Button> buttons = new ArrayList<>();
@@ -34,16 +61,16 @@ final class CookbookControls implements ScreenOverlay {
     }
     @Override public boolean beside() { return true; }
     @Override public boolean contains(double x, double y) {
-        return !closed && (menu != Menu.NONE || x >= 4 && x < width - 4 && y >= 4 && y <= bottom);
+        return !closed && (menu != Menu.NONE || !extended && x >= 4 && x < width - 4 && y >= 4 && y <= bottom);
     }
     @Override public void onClosed() { closed = true; menu = Menu.NONE; captions = ""; }
     @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float tick) {
         if (closed) return;
         update(); var mc = Minecraft.getInstance(); var font = mc.font;
         if (!keyboardFocus && buttons.stream().noneMatch(b -> b.isMouseOver(mouseX, mouseY))) setFocus("", false);
-        graphics.fill(4, 4, width - 4, bottom, 0xEE202020);
-        for (int i = 0; i < Math.min(7, buttons.size()); i++) buttons.get(i).render(graphics, mouseX, mouseY, tick);
-        graphics.drawWordWrap(font, Component.literal(summary()), 13, summaryY, width - 22, 0xFFE8E8E8);
+        if (!extended) graphics.fill(4, 4, width - 4, bottom, 0xEE202020);
+        if (!extended) for (int i = 0; i < Math.min(8, buttons.size()); i++) buttons.get(i).render(graphics, mouseX, mouseY, tick);
+        if (!extended || menu == Menu.FILTERS) graphics.drawWordWrap(font, Component.literal(summary()), 13, summaryY, width - 22, 0xFFE8E8E8);
         String message = feedback();
         if (!message.isEmpty()) graphics.drawWordWrap(font, Component.literal(message), 9, summaryY + summaryHeight() + 3, width - 18, 0xFFE8E8E8);
         if (menu == Menu.FILTERS) {
@@ -51,7 +78,7 @@ final class CookbookControls implements ScreenOverlay {
             graphics.fill(panelX - 2, panelY - 2, panelX + panelWidth + 2, panelBottom + 2, 0xFF303030);
             graphics.drawString(font, "Ingredient source", panelX + 5, panelY + 4, 0xFFE8E8E8, false);
             graphics.drawString(font, "Missing ingredients upto", panelX + 5, panelY + 92, 0xFFE8E8E8, false);
-            for (int i = 7; i < buttons.size(); i++) buttons.get(i).render(graphics, mouseX, mouseY, tick);
+            for (int i = 8; i < buttons.size(); i++) buttons.get(i).render(graphics, mouseX, mouseY, tick);
         }
         // Draw only this layer's tooltip, after all its content. Never queue a toolbar tooltip
         // through the enclosing screen while a filter panel covers the book.
@@ -71,6 +98,7 @@ final class CookbookControls implements ScreenOverlay {
         update();
         for (int i = 0; i < buttons.size(); i++) {
             Button b = buttons.get(i);
+            if (extended && i < 8) continue;
             if (b.active && b.isMouseOver(x, y)) { setFocus(ids.get(i), false); b.mouseClicked(x, y, button); return true; }
         }
         setFocus("", false);
@@ -83,7 +111,7 @@ final class CookbookControls implements ScreenOverlay {
         if (key == GLFW.GLFW_KEY_ESCAPE && menu != Menu.NONE) { dismiss(); update(); return true; }
         if (key == GLFW.GLFW_KEY_TAB) {
             var available = new ArrayList<String>();
-            for (int i = 0; i < buttons.size(); i++) if (buttons.get(i).active && (menu == Menu.NONE || i >= 7)) available.add(ids.get(i));
+            for (int i = 0; i < buttons.size(); i++) if (buttons.get(i).active && (menu == Menu.NONE || i >= 8)) available.add(ids.get(i));
             if (available.isEmpty()) return menu != Menu.NONE;
             boolean reverse = (modifiers & GLFW.GLFW_MOD_SHIFT) != 0;
             int current = available.indexOf(focus);
@@ -132,22 +160,21 @@ final class CookbookControls implements ScreenOverlay {
         String signature = menu + "|" + summary() + "|" + source.favoritesOnly + "|" + source.isFavorite() + "|" + source.displayed + "|" + source.detailPage + "|" + source.detailPages + "|" + feedback();
         if (width != w || height != h || !captions.equals(signature)) {
             width = w; height = h; captions = signature; buttons.clear(); ids.clear();
-            List<String> labels = List.of("Filters", source.favoritesOnly ? "Show suggestions" : "Show favorites", source.isFavorite() ? "Remove favorite" : "Favorite recipe",
-                    "Details " + (source.detailPage + 1) + "/" + source.detailPages, "Read recipe", "Return all to inventory", "Settings");
+            List<String> labels = List.of(source.favoritesOnly ? "Show suggestions" : "Show favorites",source.isFavorite() ? "Remove favorite" : "Favorite recipe","Close cookbook","Search recipes","Filters","Return all to inventory","Settings","Read recipe");
             int x = 9, y = 9;
             for (int i = 0; i < labels.size(); i++) {
-                String label = labels.get(i); boolean iconOnly = i >= 3;
-                boolean icon = i == 0 || i == 1 && !source.favoritesOnly || i == 2;
-                int measured = iconOnly ? 24 : Math.min(Math.max(60, mc.font.width(label) + 16 + (icon ? 16 : 0)), width - 18);
+                String label = labels.get(i); boolean iconOnly = i >= 2 && i != 4;
+                int measured = iconOnly ? 24 : Math.min(Math.max(60,mc.font.width(label) + 32),width - 18);
                 if (x + measured > width - 9) { x = 9; y += 24; }
                 switch (i) {
-                    case 0 -> add("filters", label, x, y, measured, this::toggleFilters, false);
-                    case 1 -> add("favorites", label, x, y, measured, () -> { source.favoritesOnly = !source.favoritesOnly; source.refresh(); }, false);
-                    case 2 -> add("favorite", label, x, y, measured, () -> source.action("favorite", source.displayed), false);
-                    case 3 -> add("details", label, x, y, measured, source::nextDetails, true);
-                    case 4 -> add("read", label, x, y, measured, () -> mc.getNarrator().sayNow(source.spokenRecipe()), true);
-                    case 5 -> add("return", label, x, y, measured, () -> source.action("return_all", null), true);
-                    case 6 -> add("settings", label, x, y, measured, () -> { menu = Menu.NONE; focus = "settings"; settingsParent = mc.screen; mc.setScreen(CookbookPreferences.screen(settingsParent)); }, true);
+                    case 0 -> add("favorites",label,x,y,measured,() -> { source.favoritesOnly = !source.favoritesOnly; source.refresh(); },false);
+                    case 1 -> add("favorite",label,x,y,measured,() -> source.action("favorite",source.displayed),false);
+                    case 2 -> add("close",label,x,y,measured,() -> { if (mc.screen != null) mc.screen.onClose(); },true);
+                    case 3 -> add("search",label,x,y,measured,() -> { if (search != null) search.run(); },true);
+                    case 4 -> add("filters",label,x,y,measured,this::toggleFilters,false);
+                    case 5 -> add("return",label,x,y,measured,() -> source.action("return_all",null),true);
+                    case 6 -> add("settings",label,x,y,measured,() -> { menu = Menu.NONE; focus = "settings"; settingsParent = mc.screen; mc.setScreen(CookbookPreferences.screen(settingsParent)); },true);
+                    case 7 -> add("read",label,x,y,measured,() -> mc.getNarrator().sayNow(source.spokenRecipe()),true);
                 }
                 x += measured + 5;
             }
@@ -174,15 +201,22 @@ final class CookbookControls implements ScreenOverlay {
         }
         for (int i = 0; i < buttons.size(); i++) {
             Button b = buttons.get(i); String id = ids.get(i); b.setFocused(id.equals(focus));
-            b.active = List.of("filters", "return", "settings").contains(id) || source.settingsReady();
+            b.active = List.of("filters", "return", "settings", "close").contains(id) || source.settingsReady();
             if (List.of("favorite", "read").contains(id) && source.displayed.isEmpty()) b.active = false;
-            if (id.equals("details") && source.detailPages <= 1) b.active = false;
+            if (id.equals("search") && search == null) b.active = false;
         }
     }
     private void add(String id, String label, int x, int y, int w, Runnable action, boolean iconOnly) {
-        String icon = switch (id) {
+        String icon = icon(id);
+        var builder = Button.builder(Component.literal(label), ignored -> { if (!closed && source.view.isFocused()) action.run(); }).bounds(x, y, w, 20);
+        Button b = icon == null ? builder.build() : builder.build(value -> new IconButton(value, icon, iconOnly));
+        buttons.add(b); ids.add(id);
+    }
+    private String icon(String id) {
+        return switch (id) {
             case "filters" -> "filters";
-            case "favorites" -> source.favoritesOnly ? null : "favorites";
+            case "search" -> "search-recipes";
+            case "favorites" -> source.favoritesOnly ? "recipe-details" : "favorites";
             case "favorite" -> source.isFavorite() ? "favorite-on" : "favorite-off";
             case "tray" -> "tray";
             case "all" -> "inventory";
@@ -190,18 +224,17 @@ final class CookbookControls implements ScreenOverlay {
             case "read" -> "read-recipe";
             case "return" -> "return-all-to-inventory";
             case "settings" -> "settings";
+            case "close" -> "close-cookbook";
             default -> null;
         };
-        var builder = Button.builder(Component.literal(label), ignored -> { if (!closed && source.view.isFocused()) action.run(); }).bounds(x, y, w, 20);
-        Button b = icon == null ? builder.build() : builder.build(value -> new IconButton(value, icon, iconOnly));
-        buttons.add(b); ids.add(id);
     }
     private void chooseMissing(int value) {
         if (source.limit != value) { source.limit = value; source.refresh(); }
     }
     private Button tooltipButton(int x, int y) {
         Button focused = null;
-        for (int i = menu == Menu.NONE ? 0 : 7; i < buttons.size(); i++) {
+        for (int i = menu == Menu.NONE ? 0 : 8; i < buttons.size(); i++) {
+            if (extended && i < 8) continue;
             Button b = buttons.get(i);
             if (b.isMouseOver(x, y)) return b;
             if (keyboardFocus && b.isFocused()) focused = b;
@@ -210,6 +243,7 @@ final class CookbookControls implements ScreenOverlay {
     }
     private Component description(Button button) {
         int at = buttons.indexOf(button); String id = ids.get(at);
+        if (id.equals("search")) return Component.literal(search == null ? "Use the native book Search tab on this Diegesis version." : "Search recipes while typing. Enter stops editing; the clear button removes the query.");
         if (id.equals("filters")) return Component.literal("Choose Auto or a manual source and a missing-ingredient limit. Tab moves between controls; Escape dismisses the menu.");
         if (id.startsWith("missing_")) {
             int value = Integer.parseInt(id.substring("missing_".length()));

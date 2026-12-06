@@ -1,6 +1,6 @@
 # Cookbook modules and book controls
 
-This is the selected design direction, not a released module API or an implemented extraction. The current build still requires Cookery, Diegesis, and re:form. Its runtime contracts remain in [integration](integration.md). Do not begin a module rewrite, rename saved data, or relax mandatory dependencies merely because this proposal exists.
+The book adaptation is implemented in the development candidate; module extraction remains a design direction, not a released API or implemented extraction. The current build still requires Cookery, Diegesis, and re:form. Its runtime contracts remain in [integration](integration.md). Do not begin a module rewrite, rename saved data, or relax mandatory dependencies merely because this proposal exists.
 
 ## Keep discovery independent of a recipe provider
 
@@ -22,12 +22,12 @@ Do not exclude a real food solely because it has a harmful effect or unusual nut
 
 Review of the selected Cookery 1.7 NeoForge JAR and its recipe JSONs, together with the [1.21.1 source](https://github.com/KaleidoscopeMods/KaleidoscopeCookery/tree/a5ad58a214e753143cc597cc59a41fbe61ea981d), establishes these presentation rules. This is source and artifact inspection, not a new JEI/EMI game capture.
 
-| Category          | Existing JEI/EMI presentation                                                              | Proposed cookbook presentation                                            |
-| ----------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| Wok               | Nine-position, three-column input region, separate carrier and output, and stir-fry count. | Fixed 3×3 input grid; preserve repeated requirements and show quantities. |
-| Flexible wok      | The same padded region, with `*` on nonempty requirements.                                 | At most three columns, showing only the nonempty requirement cells.       |
-| Stockpot          | Nine-position, three-column input region, separate soup base, carrier, and output.         | Fixed 3×3 input grid, with base and vessel outside the ingredient quota.  |
-| Flexible stockpot | The same padded region and separate requirements, with `*` on nonempty inputs.             | Compact nonempty grid plus the separate base and vessel.                  |
+| Category          | Existing JEI/EMI presentation                                                              | Proposed cookbook presentation                                             |
+| ----------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| Wok               | Nine-position, three-column input region, separate carrier and output, and stir-fry count. | Compact square cells, up to three columns; preserve repeated requirements. |
+| Flexible wok      | The same padded region, with `*` on nonempty requirements.                                 | Compact square cells, up to three columns; omit empty padding.             |
+| Stockpot          | Nine-position, three-column input region, separate soup base, carrier, and output.         | Compact square cells; base and vessel stay outside the ingredient quota.   |
+| Flexible stockpot | The same padded region and separate requirements, with `*` on nonempty inputs.             | Compact square cells plus the separate base and vessel.                    |
 
 Recipe-viewer integrations are design references, not mandatory cookbook dependencies or a registry to scrape. The stockpot adapters can also synthesize Farmer’s Delight compatibility displays; those are distinct from the recipe-manager entries currently indexed here and are not a new provider selected by this proposal.
 
@@ -43,7 +43,7 @@ Present a compatible family as one entry with an explicit batch selection. Chang
 
 The reviewed strict batch path assembles the concrete recipe output; the separate flex path performs native quality evaluation. The porkchop quantity selector must not be described as a quality selector.
 
-Group only when the module can establish equivalent ingredient predicates, station/method, base and vessel requirements, result identity and components, yield relationship, and processing/quality conditions. A shared output name, recipe path suffix, or similar icon is insufficient. Keep differences visible or leave recipes separate. The packaged JSONs establish proportional quantities for the identified candidates, not a universal quality guarantee. Cookery's own EMI adapter registers recipes individually; cookbook grouping would be our additional presentation feature.
+Group only when the module can establish equivalent ingredient predicates, station/method, base and vessel requirements, result identity and components, yield relationship, and processing/quality conditions. A shared output name, recipe path suffix, or similar icon is insufficient. Keep differences visible or leave recipes separate. The packaged JSONs establish proportional quantities for the identified candidates, not a universal quality guarantee. Cookery's own EMI adapter registers recipes individually; cookbook grouping is an additional presentation feature.
 
 ## Keep the Diegesis bridge extractable
 
@@ -59,12 +59,12 @@ Reviewed book implementations may enable the bridge. An unrecognized future Dieg
 
 ## Fix local layout before adding hooks
 
-Current ingredient pagination already measures rows against the available page height; it does not use a hard-coded number of ingredients per page. The nutrition formatter retains float-string tails and may wrap the numeric pairs to separate lines. The selected next presentation should round human-facing nutrition to at most one decimal place without changing native food data or displaying a small positive amount as zero. Keep icons and their amounts together.
+The current candidate replaces text-row ingredient pagination with compact native-page grids. Numeric nutrition rounds to at most one decimal, keeps each icon and amount together, and fits both pairs on one line without altering the cached food data. The optional proportional row and exact-value narration remain.
 
-Use one measured layout for text wrapping, row positions, footer bounds, pagination where still needed, and hit regions. Cache it by recipe/publication, actual page dimensions, font/language/resources, text scale, and relevant preferences. Do not count invented blank space as available. The recent recording-canvas check used 112×150 while Diegesis's native page is 72×96; future layout checks must use the real dimensions and corresponding font rules, plus native images and input checks.
+Use one measured layout for text wrapping, row positions, footer bounds, pagination where still needed, and hit regions. Cache it by recipe/publication, actual page dimensions, font/language/resources, text scale, and relevant preferences. Do not count invented blank space as available. Earlier recording-canvas checks used 112×150 while Diegesis’s native page is 72×96. Current layout checks use the real dimensions and font rules; graphics and input require separate native evidence.
 
 Compat's Questlog adapter is a useful ownership pattern: it measures wrapped lines at the current width, caches them with the row, and uses the resulting geometry for rendering and interaction. It is a separate 2D GUI integration, not a Diegesis dependency or a reusable 3D page renderer. Reuse the measurement principle rather than its Questlog-specific implementation.
 
 ## Next decision
 
-Review fixed normal grids, compact flex grids, conditional bookmarks, and batch selection in the movable proposal. Then implement the selected local layout and minimal book-action bridge before separately selecting module extraction. No native rendering acceptance, module API stability, save migration, provider update, publication, or pack rollout follows from this design document.
+The selected local implementation and minimal book bridge precede any separately selected module extraction. See [architecture](architecture.md#optional-native-book-adaptation) for the actual package boundary, [usage](usage.md) for controls, and [verification](verification.md) for observed scope. This document does not select a save migration, provider update, public release, or pack rollout.

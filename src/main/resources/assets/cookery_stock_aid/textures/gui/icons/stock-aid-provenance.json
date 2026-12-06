@@ -1,0 +1,57 @@
+{
+  "format": 1,
+  "sourceProject": "Cookery: Stock-Aid",
+  "source": "User-selected final Icon Workshop drawings, promoted to Current",
+  "selectionRevision": 1084,
+  "currentRevision": 1085,
+  "license": "Apache-2.0",
+  "icons": [
+    {
+      "id": "search-recipes",
+      "size": 12,
+      "rows": [
+        "001111000000",
+        "010000100000",
+        "100010010000",
+        "100001010000",
+        "100000010000",
+        "100000010000",
+        "010010100000",
+        "001111011000",
+        "000000011100",
+        "000000001010",
+        "000000000110",
+        "000000000000"
+      ],
+      "file": "search-recipes.png",
+      "selectedCopyId": "e84c94d6-5a84-4011-866a-ae66edc776d1",
+      "selectedCopyName": "final",
+      "sha256": "9158473b59b170e7fb706ac9551d3149a11eccf109dff95168b3169dcfc9ddcb"
+    },
+    {
+      "id": "close-cookbook",
+      "size": 12,
+      "rows": [
+        "000000000000",
+        "000000000000",
+        "001100001100",
+        "001110011100",
+        "000111111000",
+        "000011110000",
+        "000011110000",
+        "000111111000",
+        "001110011100",
+        "001100001100",
+        "000000000000",
+        "000000000000"
+      ],
+      "file": "close-cookbook.png",
+      "selectedCopyId": "7c2651f2-b297-4283-aed3-e95a69620240",
+      "selectedCopyName": "final",
+      "sha256": "1567d7bf232615b6172722d958676e1214b9e6e80f1e60f4926faf8024c289a4"
+    }
+  ],
+  "purposeAliases": {
+    "recipe-details": "Show suggestions: return from Favorites to ingredient-based suggestions"
+  }
+}

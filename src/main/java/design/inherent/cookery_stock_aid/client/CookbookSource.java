@@ -40,6 +40,7 @@ final class CookbookSource implements BookSource {
     private Map<String, RecipeCatalog.Match> matches = Map.of();
     private Map<String, List<Requirement>> requirements = Map.of();
     private Map<String, NutritionDisplay.Values> nutrition = Map.of();
+    private Map<String, String> batchFamilies = Map.of();
     private Map<ResourceLocation, ItemStack> baseDisplays = Map.of();
     private List<ItemStack> previousStock = List.of();
     private RecipeManager manager;
@@ -68,6 +69,7 @@ final class CookbookSource implements BookSource {
         boolean reloaded = manager != currentManager || observedEpoch != recipeEpoch;
         if (reloaded) {
             manager = currentManager; observedEpoch = recipeEpoch; index = RecipeCatalog.read(manager, view.level().registryAccess());
+            batchFamilies = BatchFamilies.read(index, manager);
             Map<ResourceLocation, ItemStack> displays = new HashMap<>();
             for (var entry : index) if (entry.soupBase() != null && !displays.containsKey(entry.soupBase())) {
                 var base = com.github.ysbbbbbb.kaleidoscopecookery.crafting.soupbase.SoupBaseManager.getSoupBase(entry.soupBase());
@@ -105,7 +107,7 @@ final class CookbookSource implements BookSource {
             // silently re-matching against the full player inventory when the selected source is tray-only.
             ItemStack display = entry.result();
             display.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, display.getHoverName().copy().withStyle(style -> style.withFont(LIST_FONT)));
-            result.add(new BookPage(id, display, List.of(), List.of(), Component.literal(note).withStyle(style -> style.withFont(LIST_FONT)), entry.station(), id));
+            result.add(new BookPage(id, display, List.of(), List.of(), Component.literal(note).withStyle(style -> style.withFont(LIST_FONT)), entry.station(), batchFamilies.getOrDefault(id, id)));
         }
         if (favoritesOnly) for (String id : favorites) if (!published.containsKey(id)) {
             result.add(new BookPage(id, new ItemStack(net.minecraft.world.item.Items.BARRIER), List.of(), List.of(), Component.literal("Recipe unavailable · remove this favorite if no longer needed"), "Unavailable", id));
@@ -135,6 +137,7 @@ final class CookbookSource implements BookSource {
         for (var row : requirements.getOrDefault(displayed, List.of())) text.append(ingredientName(row.ingredient()).getString()).append(" times ").append(row.required()).append(row.missing() == 0 ? ": available. " : ": need " + row.missing() + " more. ");
         var food = nutrition.get(displayed);
         text.append(food == null ? "Nutrition unavailable" : food.spoken().getString()).append(". Values describe the displayed recipe item; cooking quality and player limits can change restoration. ");
+        text.append("Serving vessel: ").append(e.vessel().isEmpty() ? "None" : ingredientName(e.vessel()).getString()).append(". ");
         text.append(match.vesselAvailable() ? "Vessel available or not required. " : "Serving vessel needed. ");
         if (e.soupBase() != null) text.append("Soup base: ").append(baseName(e.soupBase())).append(". ");
         return Component.literal(text.toString());
@@ -163,59 +166,78 @@ final class CookbookSource implements BookSource {
             String current = id.equals(EMPTY) || (!matches.containsKey(id) && !CookbookLogic.favorites(view.state().data()).contains(id)) ? "" : id;
             if (!displayed.equals(current)) { displayed = current; detailPage = 0; }
         }
-        float x = c.left() + 3, width = c.width() - x - 4, scale = .52f * (previousPreferences == null ? 1 : previousPreferences.detailTextSize() / 100f), y = 4;
+        float x = c.left() + 3, width = c.width() - x - 4;
+        float scale = .48f * (previousPreferences == null ? 1 : previousPreferences.detailTextSize() / 100f), y = 4;
         if (page.key().toString().equals(EMPTY)) {
             c.wrapped(Component.literal(favoritesOnly ? "No favorites" : "No suggestions"), x, y, width, scale, 2);
-            c.wrapped(Component.literal(emptyReason), x, y + 17, width, scale, 8); return;
+            c.wrapped(Component.literal(emptyReason), x, y + 17, width, scale, 10); return;
         }
         var match = matches.get(page.key().toString());
-        if (match == null) { c.wrapped(Component.literal("Recipe unavailable after reload. You can remove the favorite; its ID is retained."), x, y, width, scale, 6); return; }
+        if (match == null) { c.wrapped(Component.literal("Recipe unavailable after reload. You can remove the favorite; its ID is retained."), x, y, width, scale, 10); return; }
         var entry = match.recipe();
-        c.item(entry.result(), x, y, 12);
-        y += Math.max(12, c.wrapped(entry.result().getHoverName(), x + 15, y, width - 15, scale, 3)) + 3;
-        float foodHeight = NutritionDisplay.draw(c, nutrition.get(page.key().toString()), x, y, width, scale, previousPreferences == null || previousPreferences.nutritionNumbers());
-        y += foodHeight + 3;
-        y += c.wrapped(Component.literal(entry.station() + " · " + (entry.flexible() ? "Flexible" : "Normal")), x, y, width, scale, 2) + 2;
-        float footerScale = scale * .9f;
+        c.item(entry.result(), x, y, 10);
+        Component title = entry.result().getHoverName().copy().append(entry.result().getCount() > 1 ? " ×" + entry.result().getCount() : "");
+        // The taller right bookmark reserves this strip in both states, so favoriting never reflows the title.
+        float titleWidth = Math.min(width - 13, 57 - (x + 13));
+        float titleScale = scale;
+        while (wrappedHeight(title, titleWidth, titleScale, 20) > 14 && titleScale > .34f) titleScale -= .02f;
+        c.tooltip(x, y, width, 14, List.of(title));
+        y += Math.max(10, c.wrapped(title, x + 13, y, titleWidth, titleScale, 3)) + 2;
+        y += NutritionDisplay.draw(c, nutrition.get(page.key().toString()), x, y, width, scale, previousPreferences == null || previousPreferences.nutritionNumbers()) + 2;
+        y += c.wrapped(Component.literal(entry.station() + " · " + (entry.flexible() ? "Flexible" : "Normal")), x, y, width, scale * .9f, 1) + 2;
+        // Mode C: every category shows only its real input stacks; repeated normal inputs remain distinct.
+        int positions = entry.ingredients().size();
+        int columns = Math.max(1, Math.min(3, positions)), rows = (positions + columns - 1) / columns;
+        float cell = 10, gap = 2, pitch = cell + gap;
+        float gridX = x + (width - (columns * cell + (columns - 1) * gap)) / 2;
+        int[] missing = match.missingByPosition();
+        for (int i = 0; i < positions; i++) {
+            float sx = gridX + (i % columns) * pitch, sy = y + (i / columns) * pitch;
+            c.rect(sx, sy, cell, cell, 0x282C241A, 0);
+            if (i >= entry.ingredients().size()) continue;
+            var ingredient = entry.ingredients().get(i); var choices = ingredient.getItems();
+            if (choices.length > 0) c.item(choices[Math.floorMod((int)c.time(), choices.length)], sx + 1, sy + 1, 8);
+            Component label = ingredientName(ingredient).copy().append(" ×1");
+            List<Component> tip = new ArrayList<>(); tip.add(label);
+            if (entry.flexible()) tip.add(Component.literal("Required ingredient type. Native cooking determines quality."));
+            if (missing[i] > 0) {
+                tip.add(Component.literal("1 missing").withStyle(ChatFormatting.RED));
+                c.rect(sx, sy + cell - 1, cell, 1, 0xFFB52F2F, 2);
+                c.text(Component.literal("−1").withStyle(ChatFormatting.RED), sx + cell - 7, sy + cell - 4, .36f);
+            }
+            if (entry.flexible()) c.text(Component.literal("*"), sx + 1, sy, .4f);
+            c.tooltip(sx, sy, cell, cell, tip);
+        }
+        y += rows * cell + Math.max(0, rows - 1) * gap + 2;
+        // Footer height uses the same font and wrapping as drawing, at the native 72 × 96 page size.
         Component vesselName = entry.vessel().isEmpty() ? Component.literal("None") : ingredientName(entry.vessel());
         ItemStack[] vessels = entry.vessel().getItems(); boolean vesselIcon = vessels.length > 0;
-        float vesselWidth = width - (vesselIcon ? 11 : 0);
-        float vesselHeight = Minecraft.getInstance().font.lineHeight * footerScale + wrappedHeight(vesselName, vesselWidth, footerScale, 2) + 3;
-        Component baseText = entry.soupBase() == null ? Component.empty() : Component.literal("Base: " + baseName(entry.soupBase()));
-        ItemStack baseDisplay = entry.soupBase() == null ? ItemStack.EMPTY : baseDisplays.getOrDefault(entry.soupBase(), ItemStack.EMPTY);
-        float baseHeight = entry.soupBase() == null ? 0 : Math.max(8, wrappedHeight(baseText, width - (baseDisplay.isEmpty() ? 0 : 11), footerScale, 2)) + 3;
-        float footerY = c.height() - vesselHeight - baseHeight - 2;
-        float bottom = footerY - 3;
-        var lines = requirements.getOrDefault(page.key().toString(), List.of());
-        List<List<Requirement>> laidOut = new ArrayList<>(); List<Requirement> current = new ArrayList<>(); float used = 0;
-        for (var row : lines) {
-            float height = requirementHeight(row, width - 11, scale);
-            if (!current.isEmpty() && used + height > Math.max(1, bottom - y)) { laidOut.add(List.copyOf(current)); current.clear(); used = 0; }
-            current.add(row); used += height;
-        }
-        if (!current.isEmpty() || laidOut.isEmpty()) laidOut.add(List.copyOf(current));
-        detailPages = laidOut.size(); detailPage = Math.min(detailPage, detailPages - 1);
-        for (var row : laidOut.get(detailPage)) {
-            Ingredient ingredient = row.ingredient(); ItemStack[] choices = ingredient.getItems();
-            if (choices.length > 0) c.item(choices[0], x, y, 8);
-            Component label = requirementLabel(row); float height = requirementHeight(row, width - 11, scale);
-            Component shortage = shortageLabel(row);
-            c.tooltip(x, y, width, height, row.missing() == 0 ? List.of(label) : List.of(label, shortage));
-            float nameHeight = c.wrapped(label, x + 11, y, width - 11, scale, 3);
-            if (row.missing() > 0) c.wrapped(shortage, x + 11, y + nameHeight, width - 11, scale, 1);
-            y += height;
-        }
-        Component vesselText = Component.literal("Vessel:\n").append(vesselName);
-        c.tooltip(x, footerY, width, vesselHeight, List.of(vesselText));
-        if (vesselIcon) c.item(vessels[0], x, footerY, 8);
-        c.text(Component.literal("Vessel:"), x + (vesselIcon ? 11 : 0), footerY, footerScale);
-        c.wrapped(vesselName, x + (vesselIcon ? 11 : 0), footerY + Minecraft.getInstance().font.lineHeight * footerScale, vesselWidth, footerScale, 2);
+        ItemStack base = entry.soupBase() == null ? ItemStack.EMPTY : baseDisplays.getOrDefault(entry.soupBase(), ItemStack.EMPTY);
+        float footerScale = scale * .85f;
+        Component baseName = Component.literal(entry.soupBase() == null ? "" : baseName(entry.soupBase()));
+        while (y + footerHeight(vesselName, baseName, width, footerScale, entry.soupBase() != null) > c.height() - 2 && footerScale > .28f) footerScale -= .01f;
+        y = Math.max(y, c.height() - 2 - footerHeight(vesselName, baseName, width, footerScale, entry.soupBase() != null));
+        float vesselHeight = Minecraft.getInstance().font.lineHeight * footerScale + wrappedHeight(vesselName, width - (vesselIcon ? 9 : 0), footerScale, 3) + 2;
+        c.tooltip(x, y, width, vesselHeight, List.of(Component.literal("Vessel: ").append(vesselName)));
+        if (vesselIcon) c.item(vessels[0], x, y, 7);
+        float textX = x + (vesselIcon ? 9 : 0), textWidth = width - (vesselIcon ? 9 : 0);
+        c.text(Component.literal("Vessel:"), textX, y, footerScale);
+        y += Minecraft.getInstance().font.lineHeight * footerScale;
+        y += c.wrapped(vesselName, textX, y, textWidth, footerScale, 3) + 2;
         if (entry.soupBase() != null) {
-            float baseY = footerY + vesselHeight;
-            c.tooltip(x, baseY, width, baseHeight, List.of(baseText, Component.literal(entry.soupBase().toString())));
-            if (!baseDisplay.isEmpty()) c.item(baseDisplay, x, baseY, 8);
-            c.wrapped(baseText, x + (baseDisplay.isEmpty() ? 0 : 11), baseY, width - (baseDisplay.isEmpty() ? 0 : 11), footerScale, 2);
+            float baseHeight = Minecraft.getInstance().font.lineHeight * footerScale + wrappedHeight(baseName, width - (base.isEmpty() ? 0 : 9), footerScale, 3);
+            c.tooltip(x, y, width, baseHeight, List.of(Component.literal("Base: ").append(baseName), Component.literal(entry.soupBase().toString())));
+            if (!base.isEmpty()) c.item(base, x, y, 7);
+            textX = x + (base.isEmpty() ? 0 : 9); textWidth = width - (base.isEmpty() ? 0 : 9);
+            c.text(Component.literal("Base:"), textX, y, footerScale);
+            y += Minecraft.getInstance().font.lineHeight * footerScale;
+            c.wrapped(baseName, textX, y, textWidth, footerScale, 3);
         }
+        detailPage = 0; detailPages = 1;
+    }
+    private static float footerHeight(Component vessel, Component base, float width, float scale, boolean hasBase) {
+        return Minecraft.getInstance().font.lineHeight * scale + wrappedHeight(vessel, width - 9, scale, 3) + 2
+            + (hasBase ? Minecraft.getInstance().font.lineHeight * scale + wrappedHeight(base, width - 9, scale, 3) : 0);
     }
 
     private String baseName(ResourceLocation id) {

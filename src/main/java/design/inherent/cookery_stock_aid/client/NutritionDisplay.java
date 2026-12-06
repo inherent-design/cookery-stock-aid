@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import net.minecraft.server.packs.resources.ResourceManager;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -59,7 +60,7 @@ final class NutritionDisplay {
         boolean overflow() { return hunger > 20 || saturation > 20; }
         int symbols() { return Math.max(1, (int)Math.ceil(Math.min(20, Math.max(hunger, saturation)) / 2.0)); }
         List<Component> tooltip() {
-            return available() ? List.of(Component.literal("Hunger: +" + hunger), Component.literal("Saturation: +" + decimal(saturation)))
+            return available() ? List.of(Component.literal("Hunger: +" + hunger), Component.literal("Saturation: +" + new BigDecimal(Float.toString(saturation)).stripTrailingZeros().toPlainString()))
                     : List.of(Component.literal("Nutrition unavailable"));
         }
         Component spoken() { return available() ? tooltip().getFirst().copy().append(". ").append(tooltip().getLast()) : Component.literal("Nutrition unavailable"); }
@@ -89,22 +90,22 @@ final class NutritionDisplay {
     }
     private static float drawNumbers(PageCanvas canvas, Values values, float x, float y, float width, float scale) {
         Component hunger = Component.literal("+" + values.hunger());
-        Component saturation = Component.literal("+" + decimal(values.saturation()));
-        float hungerWidth = 14 + canvas.measure(hunger, scale), saturationWidth = 14 + canvas.measure(saturation, scale);
-        float firstHeight = numberPair(canvas, hunger, x, y, width, scale, false);
-        if (hungerWidth + 8 + saturationWidth <= width) {
-            float secondHeight = numberPair(canvas, saturation, x + hungerWidth + 8, y, width - hungerWidth - 8, scale, true);
-            return Math.max(firstHeight, secondHeight);
-        }
-        return firstHeight + 3 + numberPair(canvas, saturation, x, y + firstHeight + 3, width, scale, true);
+        Component saturation = Component.literal(values.saturation() > 0 && values.saturation() < .1f ? "<0.1" : "+" + decimal(values.saturation()));
+        // Equal cells keep both unit icons stationary when the displayed gains change.
+        float cell = width / 2;
+        numberPair(canvas, hunger, x, y, cell, scale, false);
+        numberPair(canvas, saturation, x + cell, y, cell, scale, true);
+        return 11;
     }
-    private static float numberPair(PageCanvas canvas, Component amount, float x, float y, float width, float scale, boolean saturation) {
+    private static void numberPair(PageCanvas canvas, Component amount, float x, float y, float width, float requestedScale, boolean saturation) {
         border(canvas, fullShape, x + 1, y + 1, 9, 1);
         image(canvas, FULL, x + 1, y + 1, 9, 1);
         if (saturation) outline(canvas, x + 1, y + 1, 9, 1);
-        float height = canvas.wrapped(amount, x + 14, y + 1, Math.max(1, width - 14), scale, 8);
-        return Math.max(11, height + 1);
+        float measured = canvas.measure(amount, 1), room = Math.max(.1f, width - 15);
+        float scale = measured <= 0 ? requestedScale : Math.min(requestedScale, room / measured);
+        canvas.text(amount, x + 14, y + (11 - 9 * scale) / 2, scale);
     }
+
     private static void border(PageCanvas canvas, Silhouette shape, float x, float y, float size, float filled) {
         if (filled <= 0) return;
         float unit = size / 9, covered = filled >= 1 ? 10 : filled * 9 + 1;
@@ -123,6 +124,9 @@ final class NutritionDisplay {
         canvas.image(sprite, 9, 9, 0, 0, 9, 9, x, y, size, size, 0xFFFFFFFF, depth);
     }
     private static ResourceLocation sprite(String name) { return ResourceLocation.withDefaultNamespace("textures/gui/sprites/hud/" + name + ".png"); }
-    private static String decimal(float value) { return new BigDecimal(Float.toString(value)).stripTrailingZeros().toPlainString(); }
+    static String decimal(float value) {
+        if (value > 0 && value < .1f) return "<0.1";
+        return new BigDecimal(Float.toString(value)).setScale(1, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString();
+    }
     private NutritionDisplay() {}
 }

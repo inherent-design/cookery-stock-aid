@@ -29,9 +29,9 @@ Normal and flexible wok/stockpot variants retain their own identities and semant
 
 ## Presentation and settings
 
-The current presentation keeps Diegesis's book, search, pages, and interaction rather than adding another renderer. The book scales to 110%; tray nodes remain independent. The default view places tray indices 1 through 9 from left to right. A user-rotated camera does not guarantee that screen order. The selected next direction permits a narrowly scoped client book extension; its [control and module proposal](recipe-modules.md) separates that work from current runtime behavior.
+The current presentation keeps Diegesis's book, search, pages, and interaction rather than adding another renderer. The book scales to 110%; tray nodes remain independent. The default view places tray indices 1 through 9 from left to right. A user-rotated camera does not guarantee that screen order. The narrowly scoped client book extension is described in [the control and module plan](recipe-modules.md); future module extraction remains separate.
 
-The toolbar keeps the three source/favorite controls labeled and uses four direct icon actions instead of an Actions popup. Requirement icons come from the actual item displays. The book does not add a station-not-checked notice.
+The adapted book places favorites, selected favorite, and Read on page-edge controls, with a right-edge utility stack for Close, Search, Filters, Return all, and Settings. The right bookmark grows onto the page and has a pale selected glyph; its title exclusion is constant in both states. The native-toolbar fallback remains for unreviewed book implementations. Requirement icons come from actual item displays. The book does not add a station-not-checked notice.
 
 Client preferences use one re:form file owner and editing workflow. Book tilt is a starting-pose preference applied on reopening, not a toolbar action or a replacement for the animation. Defaults and application timing are specified once in [usage](usage.md#change-client-settings).
 

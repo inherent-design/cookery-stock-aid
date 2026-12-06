@@ -1,0 +1,253 @@
+package design.inherent.diegesisbook;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.pockyl.diegesis.api.client.StationView;
+import com.pockyl.diegesis.api.client.book.BookPage;
+import com.pockyl.diegesis.api.client.book.BookSource;
+import com.pockyl.diegesis.api.client.book.BookStyle;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.item.ItemStack;
+import org.joml.Vector3f;
+import static design.inherent.diegesisbook.NativeBookAccess.*;
+
+/** Per-book presentation, using the native sheet renderer and the native selection/animation. */
+public final class BookExtension {
+    private final Object book;
+    private final BookBinding binding;
+    private List<?> cached = List.of();
+    private Object language;
+    private MeasuredList layout = MeasuredList.of(List.of());
+    private List<List<FormattedCharSequence>> names = List.of(), notes = List.of();
+    private static long resourceEpoch;
+    private long observedResources = -1;
+    private record Cached(List<?> entries, Object language, MeasuredList layout, List<List<FormattedCharSequence>> names, List<List<FormattedCharSequence>> notes) {}
+    private Cached previous;
+    public static void resourcesChanged() { resourceEpoch++; }
+    private String hovered = "";
+    private float pointerX = Float.NaN, pointerY = Float.NaN;
+    private final BookTextInput query;
+    private boolean mouseHeld;
+    private static final float QUERY_WIDTH = 48, QUERY_SCALE = .55f;
+    private record QueryGeometry(float x, float y, float width, float height) {
+        boolean contains(float px,float py) { return px >= x && px < x + width && py >= y && py < y + height; }
+        float textX() { return x + 11; }
+        float textWidth() { return width - 21; }
+        float clearX() { return x + width - 8; }
+    }
+    private static final float TEXT = .55f;
+    public BookExtension(Object book, BookBinding binding) { this.book = book; this.binding = binding; query = binding.queryInput().orElse(null); }
+    public boolean lines() { return (boolean)call(book, "lines") && !source().spreads(); }
+    private BookSource source() { return (BookSource)get(book, "source"); }
+    @SuppressWarnings("unchecked") private static List<Object> list(Object leaf) { return (List<Object>)call(leaf, "list"); }
+    @SuppressWarnings("unchecked") private List<Object> listed() { return (List<Object>)call(book, "listed"); }
+    private static BookPage page(Object entry) { return (BookPage)call(entry, "page"); }
+    private Object shown(Object place) { return call(book, "shownAt", place); }
+    private void measure(List<Object> entries) {
+        Object lang = net.minecraft.locale.Language.getInstance();
+        if (observedResources != resourceEpoch) { invalidate(); previous = null; observedResources = resourceEpoch; }
+        if (cached == entries && language == lang) return;
+        Cached old = new Cached(cached, language, layout, names, notes);
+        if (previous != null && previous.entries() == entries && previous.language() == lang) {
+            cached = entries; language = lang; layout = previous.layout(); names = previous.names(); notes = previous.notes(); previous = old; return;
+        }
+        var font = Minecraft.getInstance().font; List<Float> heights = new ArrayList<>();
+        List<List<FormattedCharSequence>> n = new ArrayList<>(), s = new ArrayList<>();
+        for (Object entry : entries) {
+            BookPage p = page(shown(entry));
+            var name = font.split(p.result().getHoverName(), 94); var note = font.split(p.note(), 94);
+            int budget = Math.max(1, (int)Math.floor(69 / (font.lineHeight * TEXT)));
+            if (name.size() + note.size() > budget) {
+                int noteBudget = Math.min(note.size(), budget / 3);
+                name = clipped(name, budget - noteBudget); note = clipped(note, noteBudget);
+            }
+            n.add(name); s.add(note);
+            heights.add(Math.max(9, (name.size() + note.size()) * font.lineHeight * TEXT + 3));
+        }
+        previous = old; cached = entries; language = lang; names = List.copyOf(n); notes = List.copyOf(s); layout = MeasuredList.of(heights);
+    }
+    private static List<FormattedCharSequence> clipped(List<FormattedCharSequence> lines, int budget) {
+        if (lines.size() <= budget) return lines;
+        if (budget <= 0) return List.of();
+        List<FormattedCharSequence> result = new ArrayList<>(lines.subList(0, budget - 1));
+        result.add(Component.literal("…").getVisualOrderText()); return List.copyOf(result);
+    }
+    public void invalidate() { cached = List.of(); }
+    public int pages() { measure(listed()); return layout.pages().size(); }
+    public int pageIndex(int original) { measure(listed()); return layout.pageOf(original) * 8; }
+    public Object entryAt(float x, float y) { var entries = listed(); measure(entries); int at = layout.at((int)get(book, "page"), x, y); return at < 0 ? null : entries.get(at); }
+    public void seeShown() {
+        var entries = listed(); measure(entries);
+        for (var row : layout.page((int)get(book, "page"))) for (Object entry : variants(entries.get(row.index()))) {
+            if (source().isNew(page(entry))) {
+                @SuppressWarnings("unchecked") var fresh = (java.util.Set<Object>)get(book, "fresh"); fresh.add(page(entry).key());
+                source().seen(page(entry)); set(book, "readPages", null);
+            }
+        }
+    }
+    @SuppressWarnings("unchecked") private static List<Object> variants(Object place) { return (List<Object>)call(place, "variants"); }
+    /** Retain an explicitly chosen member; otherwise use the source's first ranked concrete recipe. */
+    public Object preferred(Object place) { var variants = variants(place); Object picked = get(book, "picked"); return picked != null && variants.contains(picked) ? picked : variants.getFirst(); }
+    public boolean drawList(Object sheet, Object leaf, boolean live) {
+        if ((boolean)call(leaf, "card") || !source().listedAsLines() || source().spreads()) return false;
+        var entries = list(leaf); measure(entries); int current = (int)call(leaf, "page");
+        Object picked = get(book, "picked"), pointed = get(book, "hovered");
+        for (var row : layout.page(current)) {
+            Object place = entries.get(row.index()), shown = shown(place); BookPage p = page(shown);
+            if (picked != null && variants(place).contains(picked) || pointed != null && variants(place).contains(pointed)) call(sheet, "rect", 3f, row.y(), 63f, row.height(), .2f, 0x332F2318);
+            call(sheet, "item", p.result(), 4f, row.y() + 1, 7f);
+            float y = row.y() + 1;
+            for (var line : names.get(row.index())) { call(sheet, "text", line, 13f, y, TEXT); y += Minecraft.getInstance().font.lineHeight * TEXT; }
+            for (var line : notes.get(row.index())) { call(sheet, "text", line, 13f, y, TEXT); y += Minecraft.getInstance().font.lineHeight * TEXT; }
+            if (variants(place).size() > 1) call(sheet, "text", "+", 7f, row.y() + 8, .4f);
+        }
+        if (layout.pages().size() > 1) {
+            String number = (current + 1) + "/" + layout.pages().size(); float scale = .6f;
+            call(sheet, "text", number, 33.5f - Minecraft.getInstance().font.width(number) * scale / 2, 84f, scale);
+            PoseStack pose = (PoseStack)get(sheet, "poseStack");
+            for (int i = 0; i < 2; i++) {
+                pose.pushPose(); pose.translate(i == 0 ? 9 : 51, 83, 0); pose.scale(.6f, .6f, 1);
+                call(sheet, "arrow", 0f, 0f, i != 0, live && (int)call(book, "footSide") == (i == 0 ? -1 : 1)); pose.popPose();
+            }
+        }
+        return true;
+    }
+    public boolean handlesSearch() { return query != null; }
+    private BookBinding.Action searchAction() { return binding.actions().stream().filter(a -> a.role() == BookBinding.Role.QUERY).findFirst().orElse(null); }
+    private QueryGeometry queryGeometry() {
+        var action = searchAction();
+        return action == null ? null : new QueryGeometry(action.x() - action.width() / 2, action.y() - action.height() / 2, QUERY_WIDTH, action.height());
+    }
+    public void openSearch() {
+        Object station = get(book,"station");
+        if (query == null || !(station instanceof StationView view) || !interactive() || !view.isFocused()) return;
+        query.open((String)get(book,"query"),(int)get(book,"QUERY_MOST"), text -> {
+            if (get(book,"station") != view || !view.isFocused() || !(boolean)get(book,"wanted")) return;
+            call(book,"setQuery",view,text);
+        });
+        var geometry = queryGeometry(); if (geometry != null) query.update(geometry.textWidth(),QUERY_SCALE);
+        Minecraft.getInstance().getNarrator().sayNow(Component.literal("Search recipes. " + query.value()));
+    }
+    public boolean key(int key,int scan,int modifiers) { return query != null && interactive() && query.key(key,scan,modifiers); }
+    public boolean character(char character,int modifiers) { return query != null && interactive() && query.character(character,modifiers); }
+    public void closeSearch() { if (query != null) query.close(); }
+    public void frame(StationView view) {
+        if (query != null && query.expanded()) {
+            var geometry = queryGeometry();
+            boolean held = Minecraft.getInstance().mouseHandler.isLeftPressed();
+            if (held && !mouseHeld && geometry != null && !geometry.contains(pointerX,pointerY)) query.blur();
+            mouseHeld = held;
+            if (geometry != null) query.update(geometry.textWidth(),QUERY_SCALE);
+        }
+        tooltip(view);
+    }
+    public boolean interactive() { return binding.acceptsInput() && (boolean)get(book, "wanted") && (float)get(book, "open") >= 1 && (float)get(book, "flip") >= 1; }
+    private BookBinding.Action hovered() { if (!interactive()) return null; return binding.actions().stream().filter(a -> a.id().equals(hovered)).findFirst().orElse(null); }
+    public boolean overAction() { return hovered() != null; }
+    public void cursor(StationView view) {
+        hovered = ""; pointerX = Float.NaN; pointerY = Float.NaN; if (!interactive() || !view.isFocused()) return;
+        String node = ((BookStyle)get(book, "style")).node();
+        var p0 = view.pointerOn(node, 0); var p1 = view.pointerOn(node, 1); if (p0.isEmpty() || p1.isEmpty()) return;
+        Vector3f origin = p0.get(), ray = new Vector3f(p1.get()).sub(origin);
+        float tilt = (float)call(book, "pageTilt"), fold = (float)call(book, "foldHeight");
+        for (int sign : new int[]{1, -1}) {
+            float tangent = (float)Math.tan(tilt) * sign, divisor = 1 - ray.x * tangent;
+            if (Math.abs(divisor) < 1e-5f) continue;
+            float h = (fold + origin.x * tangent) / divisor;
+            Vector3f p = new Vector3f(ray).mul(h).add(origin); if (p.x * sign < 0) continue;
+            float along = Math.abs(p.x) / (float)Math.cos(tilt);
+            float x = p.x > 0 ? (4.32f - along) / .06f : 72 + along / .06f, y = (2.88f - p.z) / .06f;
+            pointerX = x; pointerY = y;
+            if (query != null && query.expanded()) {
+                var geometry = queryGeometry();
+                if (geometry != null && geometry.contains(x,y)) { var action = searchAction(); if (action != null) hovered = action.id(); return; }
+            }
+            for (var action : binding.actions()) if (action.contains(x, y)) { hovered = action.id(); return; }
+        }
+    }
+    public boolean click(StationView view, int button) {
+        cursor(view); var action = hovered();
+        if (query != null && query.expanded()) {
+            var geometry = queryGeometry();
+            if (geometry != null && geometry.contains(pointerX,pointerY)) {
+                if (button == 0 && action != null && action.enabled()) {
+                    binding.activate(action.id());
+                    if (pointerX >= geometry.clearX()) query.clear();
+                    else if (pointerX >= geometry.textX()) query.click(pointerX - geometry.textX(),view.isShiftDown());
+                }
+                return true;
+            }
+        }
+        if (action == null) { if (query != null) query.blur(); return false; }
+        if (action.role() != BookBinding.Role.QUERY && query != null) query.blur();
+        if (button == 0 && action.enabled()) binding.activate(action.id()); return true;
+    }
+
+    public void tooltip(StationView view) {
+        var action = hovered();
+        if (action == null && interactive()) action = binding.actions().stream().filter(a -> a.id().equals(binding.keyboardFocus())).findFirst().orElse(null);
+        if (action == null && interactive()) {
+            Object nativeHover = get(book, "hovered");
+            if (nativeHover != null) {
+                BookPage p = page(shown(nativeHover));
+                Component text = source().known(p) ? p.result().getHoverName().copy().append(p.note().getString().isBlank() ? "" : ". " + p.note().getString()) : Component.literal("Unknown recipe");
+                if (variants(nativeHover).size() > 1) text = text.copy().append(". " + variants(nativeHover).size() + " batch recipes. Click to choose an exact batch.");
+                Component full = text;
+                view.node(((BookStyle)get(book, "style")).node()).ifPresent(n -> { n.setTooltip(full); set(book, "tip", full); });
+            }
+        }
+        if (action != null) { var a = action;
+            Component label = a.label();
+            if (a.role() == BookBinding.Role.QUERY && query != null && query.expanded()) {
+                var geometry = queryGeometry();
+                if (geometry == null || !a.id().equals(hovered) || pointerX < geometry.clearX()) {
+                    // An input's action tooltip must not cover its visible text while editing or retained.
+                    view.node(((BookStyle)get(book,"style")).node()).ifPresent(n -> { n.setTooltip(null); n.setTooltipItem(ItemStack.EMPTY); });
+                    set(book,"tip",null); set(book,"tipItem",ItemStack.EMPTY); return;
+                }
+                label = Component.literal("Clear search");
+            }
+            Component shownLabel = label;
+            view.node(((BookStyle)get(book, "style")).node()).ifPresent(n -> { n.setTooltip(shownLabel); set(book, "tip", shownLabel); n.setTooltipItem(ItemStack.EMPTY); set(book, "tipItem", ItemStack.EMPTY); }); }
+    }
+    public void drawActions(PoseStack pose, MultiBufferSource buffers, boolean left, boolean resting) {
+        if (!resting || (float)get(book, "open") < 1) return;
+        Object sheet = sheet(book, pose, buffers);
+        for (var action : binding.actions()) {
+            if ((action.x() < 72) != left) continue;
+            float pageOffset = left ? 0 : 72;
+            float x = action.x() - pageOffset - action.width() / 2, y = action.y() - action.height() / 2;
+            boolean lit = action.id().equals(hovered) || action.id().equals(binding.keyboardFocus());
+            boolean expanded = action.role() == BookBinding.Role.QUERY && query != null && query.expanded();
+            // One explicit attachment edge. Use the same native paper, ink, and edge strokes as Search.
+            pose.pushPose();
+            if (action.edge() == BookBinding.Edge.OUTER_RIGHT) {
+                pose.translate(x,y,.4f); pose.mulPose(new org.joml.Quaternionf().rotationZ((float)Math.PI / 2));
+                if (expanded) call(sheet,"slip",0f,action.height(),QUERY_WIDTH - 1,query.focused());
+                else call(sheet,"tab",0f,action.height(),0f,false,lit,ItemStack.EMPTY,0f,false,false);
+            } else {
+                pose.translate(x,y + action.height(),.4f); pose.scale(1,action.height() / 11,1);
+                call(sheet,"tab",0f,action.width(),0f,false,lit,ItemStack.EMPTY,0f,false,false);
+            }
+            pose.popPose();
+            if (action.bookmark() && action.selected()) call(sheet,"rect",x + 1,y + 1,action.width() - 2,action.height() - 1,.6f,0xFF9C3E37);
+            int ink = action.bookmark() && action.selected() ? 0xFFFFF3DB : action.enabled() ? (int)get(book,"INK") : 0xFF9C947F;
+            float iconX = x + (action.width() - 7) / 2, iconY = y + (action.height() - 7) / 2;
+            if (action.role() == BookBinding.Role.QUERY && action.icon() == null) call(sheet,"magnifier",iconX,iconY);
+            else if (action.icon() == null) call(sheet,"text","×",x + 2,y + (action.height() - 7) / 2,.75f);
+            else call(sheet,"image",action.icon(),iconX,iconY,7f,7f,0f,1f,0f,1f,.7f,ink);
+            if (expanded) {
+                var geometry = queryGeometry(); var text = query.display();
+                float tx = geometry.textX() - pageOffset, ty = y + (action.height() - 9 * QUERY_SCALE) / 2;
+                if (text.selectionTo() > text.selectionFrom()) call(sheet,"rect",tx + text.selectionFrom(),ty,text.selectionTo() - text.selectionFrom(),9 * QUERY_SCALE,.62f,0x557C683B);
+                call(sheet,"text",text.text(),tx,ty,QUERY_SCALE);
+                if (text.focused() && (float)get(book,"time") % 1 < .5f) call(sheet,"rect",tx + text.caret(),ty,.4f,9 * QUERY_SCALE,.72f,ink);
+                call(sheet,"text","×",geometry.clearX() - pageOffset + 2,ty,.6f);
+            }
+        }
+    }
+}

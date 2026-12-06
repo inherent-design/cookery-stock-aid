@@ -36,3 +36,9 @@ The item currently uses a generated 2D model. Diegesis draws the open cookbook a
 The pinned Diegesis API supports scene models/meshes and item shapes, but those do not automatically turn the animated open book into an inventory or held-item model. A distinct 3D item would require an authored model and its own integration/review. The 2D texture is the selected authoring path here.
 
 Own artwork follows the repository's Apache-2.0 license. Incorporating external artwork requires its actual license and attribution; neither the template nor the source format grants rights to another project's assets.
+
+## Book control glyphs
+
+The user-selected 12×12 Search and Close drawings are exported as white, transparent tintable PNGs under `src/main/resources/assets/cookery_stock_aid/textures/gui/icons/`. Their exact rows, selected workshop copies, Current revision, license, and digests are in `stock-aid-provenance.json`. Keep the source record with future exports. The ten upstream control glyphs retain their separate `provenance.json`, license, and notice.
+
+The Favorites tab uses the existing `recipe-details.png` glyph to return to suggestions. Its workshop label is **Show suggestions**; its stable asset ID and accepted pixels are preserved. There is no separate details-page control. Search keeps the same icon origin in its collapsed bookmark and expanded input.

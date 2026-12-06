@@ -22,6 +22,8 @@ Use `./gradlew runClient` or `./gradlew runServer`. They write to ignored `runs/
 
 The automated book observers are different tasks that can replace a test player's inventory and modify an owned fixture. Use [testing](testing.md) for their setup, scenarios, stop conditions, and results. Do not point them at a personal or pack-review world.
 
+For a deliberately selected hands-on review, `./gradlew runBookReview` opens the existing `runs/game-tests/saves/world` without inventory preparation, an observer, or a shutdown timer. A one-shot launcher opens the already held cookbook. After launch, that world and process are user inputs: do not run inventory-seeding scenarios over it or stop it as a fixture. This command is not a substitute for native qualification and does not install a pack candidate.
+
 ## Find the code to change
 
 Start with [architecture](architecture.md) for ownership, then the [developer reference](developer-api.md) for matching, allocation, book state, and action contracts. Player behavior belongs in [usage](usage.md); [design](design.md) records rationale and future choices. UI changes follow [interface writing](interface.md).
@@ -40,7 +42,7 @@ mise run check:ci
 mise run check:security
 ```
 
-Use `dprint fmt` for Markdown and keep prose unwrapped. `check:docs` checks formatting and project/path consistency; `check:ci` validates workflow syntax. `check:security` resolves the dependency inventory, reviews vulnerability findings, and scans source secrets. Keep Java consistent with the surrounding four-space style.
+Use `dprint fmt` for Markdown and keep prose unwrapped. `check:docs` checks formatting and project/path consistency; `check:ci` validates workflow syntax. `check:security` resolves the dependency inventory, reviews vulnerability findings, and scans source secrets. Keep Java consistent with the surrounding four-space style. Book adaptation work follows the isolated [bridge boundary](architecture.md#optional-native-book-adaptation); do not broaden its exact implementation guard to bypass a changed upstream class.
 
 For documentation-only changes, check links/anchors, claims, examples, and the final diff. Do not run an unrelated game/build matrix merely to validate prose. CI separately checks build/package behavior on Linux, Windows, and macOS, plus docs and security; local checks are not those hosted results.
 
