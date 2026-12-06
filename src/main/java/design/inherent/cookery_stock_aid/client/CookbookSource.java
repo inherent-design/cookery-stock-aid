@@ -39,7 +39,7 @@ final class CookbookSource implements BookSource {
     private List<BookPage> pages = List.of();
     private Map<String, RecipeCatalog.Match> matches = Map.of();
     private Map<String, List<Requirement>> requirements = Map.of();
-    private Map<String, Component> nutrition = Map.of();
+    private Map<String, NutritionDisplay.Values> nutrition = Map.of();
     private Map<ResourceLocation, ItemStack> baseDisplays = Map.of();
     private List<ItemStack> previousStock = List.of();
     private RecipeManager manager;
@@ -85,15 +85,14 @@ final class CookbookSource implements BookSource {
         previousStock = List.copyOf(stock); previousData = data.copy(); previousLimit = limit; previousFavorites = favoritesOnly;
         var favorites = CookbookLogic.favorites(data); List<BookPage> result = new ArrayList<>(); Map<String, RecipeCatalog.Match> published = new HashMap<>();
         Map<String, List<Requirement>> publishedRequirements = new HashMap<>();
-        Map<String, Component> publishedNutrition = new HashMap<>();
+        Map<String, NutritionDisplay.Values> publishedNutrition = new HashMap<>();
         List<RecipeCatalog.Match> ranked = favoritesOnly
                 ? index.stream().filter(e -> favorites.contains(e.id().toString())).map(e -> RecipeCatalog.match(e, stock)).toList()
                 : RecipeCatalog.suggestions(index, stock, limit);
         for (var match : ranked) {
             var entry = match.recipe(); String id = entry.id().toString(); published.put(id, match);
             var food = entry.result().getFoodProperties(mc.player);
-            publishedNutrition.put(id, food == null ? Component.literal("Nutrition unavailable")
-                    : Component.literal("Hunger +" + food.nutrition() + " · Saturation +" + String.format(java.util.Locale.ROOT, "%.1f", food.saturation())));
+            if (food != null) publishedNutrition.put(id, new NutritionDisplay.Values(food.nutrition(), food.saturation()));
             int[] groups = entry.groups(), shortages = match.missingByPosition();
             Map<Integer, Requirement> grouped = new java.util.LinkedHashMap<>();
             for (int p = 0; p < groups.length; p++) {
@@ -135,7 +134,8 @@ final class CookbookSource implements BookSource {
         var match = matches.get(displayed); if (match == null) return Component.literal("That recipe is unavailable.");
         var e = match.recipe(); StringBuilder text = new StringBuilder(e.result().getHoverName().getString()).append(". ").append(e.station()).append(e.flexible() ? ", flexible. " : ", normal. ");
         for (var row : requirements.getOrDefault(displayed, List.of())) text.append(ingredientName(row.ingredient()).getString()).append(" times ").append(row.required()).append(row.missing() == 0 ? ": available. " : ": need " + row.missing() + " more. ");
-        text.append(nutrition.getOrDefault(displayed, Component.empty()).getString()).append(". Values describe the displayed recipe item; cooking quality and player limits can change restoration. ");
+        var food = nutrition.get(displayed);
+        text.append(food == null ? "Nutrition unavailable" : food.spoken().getString()).append(". Values describe the displayed recipe item; cooking quality and player limits can change restoration. ");
         text.append(match.vesselAvailable() ? "Vessel available or not required. " : "Serving vessel needed. ");
         if (e.soupBase() != null) text.append("Soup base: ").append(baseName(e.soupBase())).append(". ");
         return Component.literal(text.toString());
@@ -174,9 +174,7 @@ final class CookbookSource implements BookSource {
         var entry = match.recipe();
         c.item(entry.result(), x, y, 12);
         y += Math.max(12, c.wrapped(entry.result().getHoverName(), x + 15, y, width - 15, scale, 3)) + 3;
-        Component food = nutrition.getOrDefault(page.key().toString(), Component.literal("Nutrition unavailable"));
-        float foodHeight = c.wrapped(food, x, y, width, scale, 2);
-        c.tooltip(x, y, width, foodHeight, List.of(food, Component.literal("Per item, from the displayed recipe result. Cooking quality and player limits can change restoration.")));
+        float foodHeight = NutritionDisplay.draw(c, nutrition.get(page.key().toString()), x, y, width, scale);
         y += foodHeight + 3;
         String status = match.stockReady() ? "Stock ready" : match.missingTypes() == 0 ? "Needs vessel" : "Missing " + match.missingTypes() + (match.missingTypes() == 1 ? " type" : " types");
         y += c.wrapped(Component.literal(entry.station() + " · " + (entry.flexible() ? "Flexible" : "Normal")), x, y, width, scale, 2) + 2;

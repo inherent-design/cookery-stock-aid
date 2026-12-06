@@ -12,6 +12,14 @@ In the same loaded client, the original drawer is exercised through a 112×150 r
 
 Earlier server, networking, search, cost, security, and release evidence follows with its original scope. This client patch does not rerun or broaden those historical matrices. Final hosted checks and public artifact identity belong to the release record.
 
+## Nutrition HUD development candidate
+
+The `0.1.2-dev.2` candidate replaces inline nutrition text with supplied Minecraft full/half hunger sprites and a gold saturation silhouette. The earlier `dev.1` square-frame preview remains historical; it was superseded after user review. The current renderer omits empty hunger backgrounds, uses the resource pack's full-hunger alpha boundary, and prepares that outline on resource reload rather than reading textures during drawing. No upstream artwork is bundled and no new provider is required.
+
+The required build, artifact checks, 409 allocation/admission cases, seven tooling cases, docs formatting, and workflow syntax pass. One 38.40-second real-client journey passes the existing filter/focus/reflow/settings/tilt checks and leaves the original book state unchanged. Its final report passes, the observed wrapper/native PIDs are absent, fixture preferences are restored after retirement, and desktop access is released.
+
+The loaded recipe drawer passes its nutrition tooltip and ingredient/footer layout assertions. Five additional inputs exercise the real nutrition drawer on a recording canvas: 12 hunger/12 saturation map to six full symbols with exact tooltip values; 3/0.5 preserves a half hunger icon and clipped fractional saturation; known zero draws no empty icon and retains zero values; 24/22.25 shows the ten-symbol limit plus `+` with uncapped tooltip values; an invalid nonfinite value shows unavailable rather than a false zero. Depth checks put gold above hunger, and texture lookups resolve in the running client. Original normal/narrow screenshots are viewed, including the revised silhouette row. The recording canvas proves commands and values, not hover-device behavior or every pixel; no full-pack, new networking, hot resource-pack replacement, or audio acceptance is inferred. The candidate is for pack/client playtest, not a new public release.
+
 ## Coverage at a glance
 
 | Area                       | Recorded coverage                                                                                                            | Detail                                                            |

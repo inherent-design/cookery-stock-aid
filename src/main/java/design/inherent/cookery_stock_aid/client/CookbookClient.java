@@ -23,6 +23,8 @@ public final class CookbookClient {
     private static int registeredTilt = -1;
     public static void register(IEventBus bus, ModContainer mod) {
         CookbookPreferences.register(NeoForgeClientRegistration.of(bus, mod));
+        bus.addListener((net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent event) ->
+                event.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) NutritionDisplay::reload));
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.RecipesUpdatedEvent event) -> CookbookSource.recipeEpoch++);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post event) -> refreshScene());
         bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> {

@@ -24,6 +24,8 @@ final class NativeDetailChecks {
                 int at=0;
                 do {
                     List<Map<String,Object>> drawn = new ArrayList<>();
+                    List<Map<String,Object>> images = new ArrayList<>();
+                    List<List<String>> foodTips = new ArrayList<>();
                     PageCanvas canvas=(PageCanvas)Proxy.newProxyInstance(PageCanvas.class.getClassLoader(),new Class<?>[]{PageCanvas.class},(proxy,method,args)->{
                         return switch(method.getName()) {
                             case "width" -> 112f;
@@ -33,7 +35,16 @@ final class NativeDetailChecks {
                             case "time" -> 0f;
                             case "live", "leftPage", "hovered" -> false;
                             case "ink" -> 0xFF202020;
-                            case "item", "tooltip" -> null;
+                            case "item", "rect" -> null;
+                            case "image" -> {
+                                images.add(Map.of("sprite",args[0].toString(),"x",args[7],"y",args[8],"width",args[9],"height",args[10])); yield null;
+                            }
+                            case "tooltip" -> {
+                                if(args[4] instanceof List<?> lines && lines.size()==2 && lines.getFirst() instanceof Component first && first.getString().startsWith("Hunger:")) {
+                                    foodTips.add(lines.stream().map(line->((Component)line).getString()).toList());
+                                }
+                                yield null;
+                            }
                             case "text", "wrapped" -> {
                                 Component text=(Component)args[0];
                                 float x=((Number)args[1]).floatValue(), y=((Number)args[2]).floatValue();
@@ -47,6 +58,9 @@ final class NativeDetailChecks {
                         };
                     });
                     book.drawer(recipe).draw(canvas,recipe);
+                    require(!images.isEmpty() && images.stream().allMatch(row->((String)row.get("sprite")).startsWith("minecraft:textures/gui/sprites/hud/food_")),"Original hunger sprites render");
+                    require(foodTips.size()==1 && foodTips.getFirst().get(1).startsWith("Saturation: +"),"Two exact-value nutrition tooltip lines");
+                    nutritionCount++;
                     for(int i=0;i<drawn.size();i++) {
                         var row=drawn.get(i);String text=(String)row.get("text");
                         require(!text.contains(" · available")&&!text.contains(" · needed")&&!text.contains(" · need "),"Removed availability suffix: "+text);
@@ -55,7 +69,6 @@ final class NativeDetailChecks {
                             require(i>0&&((String)drawn.get(i-1).get("text")).contains("×"),"Shortage follows ingredient name/quantity");
                             require(((Number)row.get("y")).floatValue()>=((Number)drawn.get(i-1).get("y")).floatValue()+((Number)drawn.get(i-1).get("height")).floatValue(),"Shortage has its own line");shortageCount++;
                         }
-                        if(text.startsWith("Hunger +")) {require(text.contains(" · Saturation +"),"Both food values shown");nutritionCount++;}
                         if(text.equals("Vessel:")) {
                             require(i+1<drawn.size(),"Vessel value follows label");
                             var value=drawn.get(i+1);require(((Number)value.get("y")).floatValue()>((Number)row.get("y")).floatValue(),"Vessel value on next line");
@@ -63,15 +76,17 @@ final class NativeDetailChecks {
                                 var content=drawn.get(before);
                                 require(((Number)content.get("y")).floatValue()+((Number)content.get("height")).floatValue()<=((Number)row.get("y")).floatValue(),"Ingredient/detail content clears footer");
                             }
+                            for(var image:images) require(((Number)image.get("y")).floatValue()+((Number)image.get("height")).floatValue()<=((Number)row.get("y")).floatValue(),"HUD row clears the footer");
                             vesselCount++;
                         }
                     }
-                    if(examples.size()<3)examples.add(Map.of("recipe",recipe.key().toString(),"page",at,"drawn",drawn));
+                    if(examples.size()<3)examples.add(Map.of("recipe",recipe.key().toString(),"page",at,"drawn",drawn,"images",images,"nutritionTooltip",foodTips));
                     at++;page.setInt(source,at);
                 } while(at<pages.getInt(source));
             }
         } finally {page.setInt(source,savedPage);pages.setInt(source,savedPages);}
         require(shortageCount>0&&nutritionCount>0&&vesselCount>0,"Loaded recipes cover shortages, nutrition and vessel rows");
+        NativeNutritionChecks.check(report);
         report.put("detailProjection",Map.of("canvas", "112x150 recording canvas; not a graphics/pixel assertion", "shortages",shortageCount,"nutritionRows",nutritionCount,"vessels",vesselCount,"examples",examples));
     }
     private static Field field(Object o,String name)throws Exception{Field f=o.getClass().getDeclaredField(name);f.setAccessible(true);return f;}
