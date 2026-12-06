@@ -100,7 +100,6 @@ final class CookbookSource implements BookSource {
                 grouped.put(groups[p], new Requirement(entry.ingredients().get(p), (before == null ? 0 : before.required()) + 1, (before == null ? 0 : before.missing()) + shortages[p]));
             }
             publishedRequirements.put(id, List.copyOf(grouped.values()));
-            String status = match.stockReady() ? "Stock ready" : match.missingTypes() == 0 ? "Needs vessel" : "Missing " + match.missingTypes() + (match.missingTypes() == 1 ? " type" : " types");
             String note = match.stockReady() ? "Ready" : match.missingTypes() == 0 ? "Vessel" : "−" + match.missingTypes();
             // Our drawer and notes own readiness. Empty display ingredients prevent the native book from
             // silently re-matching against the full player inventory when the selected source is tray-only.
@@ -176,9 +175,7 @@ final class CookbookSource implements BookSource {
         y += Math.max(12, c.wrapped(entry.result().getHoverName(), x + 15, y, width - 15, scale, 3)) + 3;
         float foodHeight = NutritionDisplay.draw(c, nutrition.get(page.key().toString()), x, y, width, scale, previousPreferences == null || previousPreferences.nutritionNumbers());
         y += foodHeight + 3;
-        String status = match.stockReady() ? "Stock ready" : match.missingTypes() == 0 ? "Needs vessel" : "Missing " + match.missingTypes() + (match.missingTypes() == 1 ? " type" : " types");
         y += c.wrapped(Component.literal(entry.station() + " · " + (entry.flexible() ? "Flexible" : "Normal")), x, y, width, scale, 2) + 2;
-        y += c.wrapped(Component.literal(status), x, y, width, scale, 2) + 4;
         float footerScale = scale * .9f;
         Component vesselName = entry.vessel().isEmpty() ? Component.literal("None") : ingredientName(entry.vessel());
         ItemStack[] vessels = entry.vessel().getItems(); boolean vesselIcon = vessels.length > 0;

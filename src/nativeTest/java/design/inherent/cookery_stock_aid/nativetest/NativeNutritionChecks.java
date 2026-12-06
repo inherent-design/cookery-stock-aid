@@ -19,7 +19,7 @@ final class NativeNutritionChecks {
         for(boolean numbers:new boolean[]{true,false}) for(float[] input:new float[][]{{12,12},{3,.5f},{0,0},{24,22.25f},{0,Float.NaN}}) {
             int hunger=(int)input[0];float saturation=input[1];
             List<String> sprites=new ArrayList<>(), text=new ArrayList<>(),tips=new ArrayList<>();
-            List<List<Float>> goldPixels=new ArrayList<>();List<Integer> depths=new ArrayList<>();
+            List<List<Float>> goldPixels=new ArrayList<>(), blackPixels=new ArrayList<>();List<Integer> depths=new ArrayList<>();
             PageCanvas canvas=(PageCanvas)Proxy.newProxyInstance(PageCanvas.class.getClassLoader(),new Class<?>[]{PageCanvas.class},(proxy,method,args)->{
                 switch(method.getName()) {
                     case "image" -> {
@@ -28,10 +28,12 @@ final class NativeNutritionChecks {
                         float x=((Number)args[7]).floatValue(),w=((Number)args[9]).floatValue();require(x>=3 && x+w<=108,"Icon row stays within available width");return null;
                     }
                     case "rect" -> {
-                        require((Integer)args[4]==0xFFFFD45C && (Integer)args[5]>1,"Gold contour above the hunger sprite");
+                        boolean black=(Integer)args[4]==0xFF000000;
+                        require(black ? (Integer)args[5]==0 : (Integer)args[4]==0xFFFFD45C && (Integer)args[5]>1,"Black exterior behind the hunger sprite; gold above it");
                         float w=((Number)args[2]).floatValue(), h=((Number)args[3]).floatValue();
-                        require(w>0 && w<=1 && h==1,"Saturation uses silhouette pixels, not square frames");
-                        goldPixels.add(List.of(((Number)args[0]).floatValue(),((Number)args[1]).floatValue(),w,h));return null;
+                        require(w>0 && w<=1 && h>0 && h<=1,"Contours use silhouette pixels, not square frames");
+                        float x=((Number)args[0]).floatValue(); require(x>=3 && x+w<=108,"Contour stays within available width");
+                        (black ? blackPixels : goldPixels).add(List.of(((Number)args[0]).floatValue(),((Number)args[1]).floatValue(),w,h));return null;
                     }
                     case "measure" -> {return Minecraft.getInstance().font.width((Component)args[0])*((Number)args[1]).floatValue();}
                     case "text", "wrapped" -> {text.add(((Component)args[0]).getString());return 9f;}
@@ -42,6 +44,7 @@ final class NativeNutritionChecks {
             draw.invoke(null,canvas,constructor.newInstance(hunger,saturation),3f,20f,105f,.52f,numbers);
             long full=sprites.stream().filter(s->s.endsWith("/food_full.png")).count(),half=sprites.stream().filter(s->s.endsWith("/food_half.png")).count(),empty=sprites.stream().filter(s->s.endsWith("/food_empty.png")).count();
             for(int i=0;i<sprites.size();i++)require(depths.get(i)==1,"Full/half hunger sprites have their own layer");
+            if(!sprites.isEmpty()) require(!blackPixels.isEmpty(),"Visible food icons have a black exterior contour");
             if(numbers && Float.isFinite(saturation)) {
                 require(full==2 && half==0 && empty==0 && !goldPixels.isEmpty(),"Numeric mode always has two full unit icons, independent of gain");
                 require(tips.isEmpty(),"Numeric mode does not require a tooltip");
@@ -51,13 +54,14 @@ final class NativeNutritionChecks {
                 if(hunger==0)require(text.equals(List.of("+0","+0")),"Known zeros stay explicit");
             } else if(!numbers) {
             if(hunger==12)require(full==6 && half==0 && empty==0 && !goldPixels.isEmpty() && tips.equals(List.of("Hunger: +12","Saturation: +12")),"Twelve points map to six symbols and exact tooltip");
-            if(hunger==3)require(full==1 && half==1 && empty==0 && !goldPixels.isEmpty() && goldPixels.stream().allMatch(p->p.get(0)+p.get(2)<=5.25f) && tips.equals(List.of("Hunger: +3","Saturation: +0.5")),"Odd hunger and fractional saturation remain distinct");
+            if(hunger==3)require(full==1 && half==1 && empty==0 && !goldPixels.isEmpty() && goldPixels.stream().allMatch(p->p.get(0)+p.get(2)<=6.25f) && tips.equals(List.of("Hunger: +3","Saturation: +0.5")),"Odd hunger and fractional saturation remain distinct");
             if(hunger==24)require(full==10 && empty==0 && text.equals(List.of("+")) && tips.equals(List.of("Hunger: +24","Saturation: +22.25")),"Visual limit discloses overflow and preserves uncapped values");
             if(hunger==0 && saturation==0)require(full==0 && half==0 && empty==0 && goldPixels.isEmpty() && tips.equals(List.of("Hunger: +0","Saturation: +0")),"Known zero draws no empty icons and keeps two explicit zeros");
             if(Float.isNaN(saturation))require(sprites.isEmpty() && text.equals(List.of("Nutrition unavailable")),"Invalid provider value is not a fake zero");
             }
             if(Float.isNaN(saturation))require(sprites.isEmpty() && text.equals(List.of("Nutrition unavailable")),"Invalid values are not false numeric zeros");
-            cases.add(Map.of("hunger",hunger,"saturation",Float.toString(saturation),"full",full,"half",half,"empty",empty,"goldPixelCount",goldPixels.size(),"tooltip",tips,"text",text,"numbers",numbers));
+            var row = new java.util.LinkedHashMap<String,Object>(); row.put("blackPixelCount",blackPixels.size());
+            row.putAll(Map.of("hunger",hunger,"saturation",Float.toString(saturation),"full",full,"half",half,"empty",empty,"goldPixelCount",goldPixels.size(),"tooltip",tips,"text",text,"numbers",numbers)); cases.add(row);
         }
         report.put("nutritionHudChecks",cases);
     }

@@ -68,6 +68,7 @@ final class NativeDetailChecks {
                     nutritionCount++;
                     for(int i=0;i<drawn.size();i++) {
                         var row=drawn.get(i);String text=(String)row.get("text");
+                        require(!text.equals("Stock ready") && !text.equals("Needs vessel") && !text.matches("Missing \\d+ types?"),"No right-side overall readiness banner");
                         require(!text.contains(" · available")&&!text.contains(" · needed")&&!text.contains(" · need "),"Removed availability suffix: "+text);
                         if(text.matches("\\d+ missing")) {
                             require((Integer)row.get("color")==0xFF5555,"Shortage is red and textual");

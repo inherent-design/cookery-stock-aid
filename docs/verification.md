@@ -28,6 +28,14 @@ A 26.86-second native writer starts from the old four-field file, verifies the n
 
 The required build, 409 admission/allocation checks, seven tooling cases, packaging, docs, and workflow syntax pass. Recording-canvas controls exercise both modes at 12/12, 3/0.5, 0/0, 24/22.25, and invalid nonfinite input. Numeric mode always emits two unit icons with two visible amounts, without relying on a tooltip or capping the numbers; row-mode behavior remains as previously checked. Loaded recipe pages retain ingredient/footer separation in both modes. These are original client/settings and draw-call checks, not an installed pack, audio, or exhaustive layout/resource-pack certification. Pack rollout belongs to its owner.
 
+## Detail readability development candidate
+
+The `0.1.2-dev.6` candidate removes the right-page overall readiness line and adds one-pixel black contours to the full/half nutrition icons and saturation marks. The contours follow the active resource pack’s alpha masks, prepared during resource reload; no Minecraft artwork, square frames, or empty hunger backgrounds are added. Numeric pairs remain the default. Recipe matching, left-list readiness notes, per-ingredient shortages, preferences, book storage, providers, and item authority are unchanged. Base-label reformatting and book-control placement are deferred.
+
+The required build, excluded observer compile, 409 allocation/admission cases, seven tooling tests, and artifact checks pass. One actual client journey completes in 19.33 seconds with a successful final report and normal wrapper exit. The original loaded drawer checks 32 nutrition/vessel rows and 26 red shortage rows with the overall readiness line absent. Ten recording-canvas cases cover numeric and proportional modes, full/half icons, contours behind the sprites, gold above them, zero, fractional/overflow values, and invalid provider values. The original screenshot is viewed: numeric gains remain readable, black contours are visible, and the removed line leaves more space above the ingredients. Book data and fixture preferences stay unchanged. Observed wrapper/native PIDs are absent and desktop access is released before readback.
+
+This is a local candidate qualification, not a public release, full-pack playtest, hot resource-pack replacement check, or new networking/persistence qualification. Diegesis beta.22 was reviewed separately; the build still uses the qualified beta.21 input.
+
 ## Coverage at a glance
 
 | Area                       | Recorded coverage                                                                                                            | Detail                                                            |
