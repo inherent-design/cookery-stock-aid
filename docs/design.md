@@ -33,7 +33,7 @@ The accepted presentation keeps Diegesis's book, search, pages, and interaction 
 
 The toolbar keeps the three source/favorite controls labeled and uses four direct icon actions instead of an Actions popup. Requirement icons come from the actual item displays. The book does not add a station-not-checked notice.
 
-Five client preferences use one re:form file owner and editing workflow. Book tilt is a starting-pose preference applied on reopening, not a toolbar action or a replacement for the animation. Defaults and application timing are specified once in [usage](usage.md#change-client-settings).
+Client preferences use one re:form file owner and editing workflow. Book tilt is a starting-pose preference applied on reopening, not a toolbar action or a replacement for the animation. Defaults and application timing are specified once in [usage](usage.md#change-client-settings).
 
 <a id="remaining-review-decisions"></a>
 

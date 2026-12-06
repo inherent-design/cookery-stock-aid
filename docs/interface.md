@@ -22,6 +22,8 @@ Keep labels, help, and status with their controls as content wraps or stacks. Pr
 
 Filters owns its input layer: outside clicks dismiss it without activating the book beneath, and Escape dismisses it before reaching the book. Tooltips draw after the active layer; covered toolbar tooltips must not appear through Filters.
 
+Nutrition defaults to two unit icons with exact numeric gains kept visible. The optional proportional row has different semantics: each position represents up to two points, and its tooltip retains uncapped values. Keep the two modes explicit; do not make the default numeric amounts depend on hover, icon count, or color alone. Both modes and narration use the same typed food values.
+
 ## Icons and fallback
 
 Reuse a suitable symbol only when its meaning matches. Otherwise omit the optional glyph or retain an empty reserved area without losing the control's name, focus, tooltip, or narration. An absent icon must not disable an otherwise working action. Do not introduce a blank unlabeled control or a private icon system to bridge an asset wait.

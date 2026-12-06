@@ -174,7 +174,7 @@ final class CookbookSource implements BookSource {
         var entry = match.recipe();
         c.item(entry.result(), x, y, 12);
         y += Math.max(12, c.wrapped(entry.result().getHoverName(), x + 15, y, width - 15, scale, 3)) + 3;
-        float foodHeight = NutritionDisplay.draw(c, nutrition.get(page.key().toString()), x, y, width, scale);
+        float foodHeight = NutritionDisplay.draw(c, nutrition.get(page.key().toString()), x, y, width, scale, previousPreferences == null || previousPreferences.nutritionNumbers());
         y += foodHeight + 3;
         String status = match.stockReady() ? "Stock ready" : match.missingTypes() == 0 ? "Needs vessel" : "Missing " + match.missingTypes() + (match.missingTypes() == 1 ? " type" : " types");
         y += c.wrapped(Component.literal(entry.station() + " · " + (entry.flexible() ? "Flexible" : "Normal")), x, y, width, scale, 2) + 2;

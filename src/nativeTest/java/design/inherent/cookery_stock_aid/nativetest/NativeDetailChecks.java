@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
+import design.inherent.cookery_stock_aid.client.CookbookPreferences;
 import net.minecraft.network.chat.Component;
 
 /** Runs the original drawer over a recording canvas using the actual loaded recipe publication. */
@@ -33,6 +34,7 @@ final class NativeDetailChecks {
                             case "left" -> 0f;
                             case "middle" -> 56f;
                             case "time" -> 0f;
+                            case "measure" -> Minecraft.getInstance().font.width((Component)args[0]) * ((Number)args[1]).floatValue();
                             case "live", "leftPage", "hovered" -> false;
                             case "ink" -> 0xFF202020;
                             case "item", "rect" -> null;
@@ -59,7 +61,10 @@ final class NativeDetailChecks {
                     });
                     book.drawer(recipe).draw(canvas,recipe);
                     require(!images.isEmpty() && images.stream().allMatch(row->((String)row.get("sprite")).startsWith("minecraft:textures/gui/sprites/hud/food_")),"Original hunger sprites render");
-                    require(foodTips.size()==1 && foodTips.getFirst().get(1).startsWith("Saturation: +"),"Two exact-value nutrition tooltip lines");
+                    if(CookbookPreferences.current().orElseThrow().nutritionNumbers()) {
+                        require(images.size()==2 && foodTips.isEmpty(),"Default summary has two icons and no required tooltip");
+                        require(drawn.stream().filter(row->((String)row.get("text")).matches("\\+\\d+(?:\\.\\d+)?")).count()==2,"Two amounts are always visible");
+                    } else require(foodTips.size()==1 && foodTips.getFirst().get(1).startsWith("Saturation: +"),"Optional row has exact-value tooltip");
                     nutritionCount++;
                     for(int i=0;i<drawn.size();i++) {
                         var row=drawn.get(i);String text=(String)row.get("text");

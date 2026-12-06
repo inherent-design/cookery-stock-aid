@@ -38,7 +38,7 @@ Refusal before mutation differs from uncertainty after mutation. Retain the orig
 
 `CookbookPreferences` declares one `ClientFileSettings` owner and composes its form through `ClientEditingWorkflow`. The file owner handles serialization, publication, and conditional saves; the workflow retains the editor while navigating its views. Do not add a parallel serializer or draft to work around presentation.
 
-The [five settings](usage.md#change-client-settings) declare client applicability and immediate or view-reopen timing. A changed tilt publishes a scene definition for future held sessions; it does not mutate the active scene or replace the animation. Preferences never grant item or server-policy authority.
+The [client settings](usage.md#change-client-settings) declare client applicability and immediate or view-reopen timing. A changed tilt publishes a scene definition for future held sessions; it does not mutate the active scene or replace the animation. Preferences never grant item or server-policy authority.
 
 When preferences are unavailable, keep item recovery independent of recipe presentation. Return all and Settings remain accessible, and item results remain visible beside the preference warning. The original settings workflow exposes diagnostics and Retry without substituting defaults. After explicit source repair, Retry can recover the same owner; current diagnostics replace the obsolete error notice.
 

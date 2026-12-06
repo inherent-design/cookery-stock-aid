@@ -24,7 +24,7 @@ Open **Filters** to choose the source and allow up to three missing ingredient t
 
 ## Use and configure it
 
-The [player guide](docs/usage.md) covers item transfers, search, favorites, controls, the five client settings, and recovery. Settings use re:form's draft/save workflow. Book tilt defaults to 42 degrees forward and applies after closing and reopening the book.
+The [player guide](docs/usage.md) covers item transfers, search, favorites, controls, the client settings, and recovery. Settings use re:form's draft/save workflow. Book tilt defaults to 42 degrees forward and applies after closing and reopening the book.
 
 Other Cookery processors, placed workstations, and final item art are outside the current feature set. [Verification](docs/verification.md) distinguishes checked behavior, compatibility attempts, and remaining test limits.
 
